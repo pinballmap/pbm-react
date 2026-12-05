@@ -592,6 +592,21 @@ const LocationDetails = (props) => {
     showToast("Copied");
   };
 
+  const copyMachineList = async () => {
+    const header = [
+      location.name,
+      formatAddress(location.street, cityState, location.zip),
+      `https://pinballmap.com/map/?by_location_id=${location.id}`,
+    ].filter(Boolean);
+    const machineLines = sortedMachines.map((m) =>
+      m.year
+        ? `${m.name} (${m.manufacturer ? m.manufacturer + ", " : ""}${m.year})`
+        : m.name,
+    );
+    await Clipboard.setStringAsync([...header, "", ...machineLines].join("\n"));
+    showToast("Machine list copied!");
+  };
+
   const handleLifeListIconPress = () => showToast("Machine in your Life List");
 
   const scrollToTop = () => {
@@ -1553,6 +1568,24 @@ const LocationDetails = (props) => {
               )}
             </View>
             <View style={s.lmxCountRightGroup}>
+              {sortedMachines.length > 0 && (
+                <Pressable
+                  hitSlop={10}
+                  style={({ pressed }) => [
+                    s.sortIcon,
+                    pressed && { opacity: 0.5 },
+                  ]}
+                  onPress={copyMachineList}
+                >
+                  <MaterialCommunityIcons
+                    name="content-copy"
+                    color={
+                      theme.theme == "dark" ? theme.purpleLight : theme.purple
+                    }
+                    size={24}
+                  />
+                </Pressable>
+              )}
               {sortedMachines.length > 1 && (
                 <Pressable
                   hitSlop={10}
@@ -2086,7 +2119,9 @@ const getStyles = (theme, deviceWidth) =>
     },
     lmxCountRightGroup: {
       flex: 1,
-      alignItems: "flex-end",
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      alignItems: "center",
     },
     noMachinesWarningText: {
       color: theme.red2,
