@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useContext } from "react";
 import PropTypes from "prop-types";
 import { connect, useDispatch } from "react-redux";
 import {
+  ActivityIndicator,
   Modal,
   PixelRatio,
   Platform,
@@ -19,7 +20,7 @@ import {
 import { ThemeContext } from "../theme-context";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import {
-  ActivityIndicator,
+  ConfirmationModal,
   DropDownButton,
   NotLoggedIn,
   OptionPickerButton,
@@ -77,6 +78,7 @@ function SuggestLocation({ navigation, location, ...props }) {
   const [paymentType, setPaymentType] = useState(null);
   const [showSuggestLocationModal, setShowSuggestLocationModal] =
     useState(false);
+  const [showThanksModal, setShowThanksModal] = useState(false);
   const [countryName, setCountryName] = useState("United States");
   const [countryCode, setCountryCode] = useState("US");
   const [locationAlreadyExists, setLocationAlreadyExists] = useState(false);
@@ -134,6 +136,7 @@ function SuggestLocation({ navigation, location, ...props }) {
   const {
     isSuggestingLocation,
     locationSuggested,
+    suggestLocationError,
     machineList = [],
     operator,
     locationType,
@@ -150,6 +153,18 @@ function SuggestLocation({ navigation, location, ...props }) {
     dispatch(clearSelectedState());
     return () => dispatch(clearSelectedState());
   }, []);
+
+  useEffect(() => {
+    if (!locationSuggested) return;
+    setShowSuggestLocationModal(false);
+    if (Platform.OS !== "ios") setShowThanksModal(true);
+  }, [locationSuggested]);
+
+  const closeThanksModal = () => {
+    setShowThanksModal(false);
+    dispatch(resetSuggestLocation());
+    navigation.navigate("MapTab");
+  };
 
   const goToFindLocationType = () => {
     navigation.navigate("FindLocationType", {
@@ -240,7 +255,15 @@ function SuggestLocation({ navigation, location, ...props }) {
     setStreet(details.formatted_address.split(",")[0]);
   };
 
+  const missingRequired =
+    machineList.length === 0 ||
+    locationName?.length === 0 ||
+    street.length === 0;
+  const hasLocationType = typeof locationType === "number" && locationType > -1;
+  const missingRecommended = !allAges || !paymentType || !hasLocationType;
+
   const reviewSubmission = async () => {
+    dispatch(resetSuggestLocation());
     // Set location name in case the user has typed something that didn't
     // resolve to a location via autocomplete selection
     setLocationName(autoCompleteRef.current.getAddressText());
@@ -265,473 +288,497 @@ function SuggestLocation({ navigation, location, ...props }) {
           onPress={() => navigation.navigate("Login")}
         />
       ) : (
-        <KeyboardAwareScrollView
-          contentContainerStyle={{
-            backgroundColor: theme.base1,
-            paddingBottom: insets.bottom,
-          }}
-          keyboardShouldPersistTaps="handled"
-        >
+        <>
           <Modal
             animationType="slide"
             transparent={true}
             statusBarTranslucent={true}
             navigationBarTranslucent={true}
             visible={showSuggestLocationModal}
-            onRequestClose={() => {}}
+            onRequestClose={() => {
+              if (!isSuggestingLocation) setShowSuggestLocationModal(false);
+            }}
+            onDismiss={() => {
+              if (locationSuggested) setShowThanksModal(true);
+            }}
           >
-            {isSuggestingLocation ? (
-              <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.7)" }}>
-                <ActivityIndicator />
-              </View>
-            ) : locationSuggested ? (
-              <View style={s.successContainer}>
-                <View style={s.successInner}>
-                  <MaterialCommunityIcons
-                    name="close-circle"
-                    size={35}
-                    onPress={() => {
-                      setShowSuggestLocationModal(false);
-                      dispatch(resetSuggestLocation());
-                      navigation.navigate("MapTab");
-                    }}
-                    style={s.xButton}
-                  />
-                  <Text style={[s.success, s.regular]}>
-                    <Text style={[s.successBanner, s.bold]}>
-                      {`Thanks for submitting that location!\n\n`}
+            <View style={{ flex: 1, backgroundColor: theme.base1 }}>
+              <ScrollView
+                contentContainerStyle={{
+                  backgroundColor: theme.base1,
+                  paddingBottom: 30,
+                  paddingTop: machineNameMargin,
+                }}
+              >
+                <View
+                  style={[
+                    s.pageTitle,
+                    !missingRequired &&
+                      !missingRecommended &&
+                      s.pageTitleNeutral,
+                  ]}
+                >
+                  {missingRequired ? (
+                    <Text
+                      style={[
+                        { color: theme.purpleLight },
+                        s.pageTitleText,
+                        s.italic,
+                      ]}
+                    >
+                      Please fill in required fields
                     </Text>
-                    {`Review can take 0-7 days. Do not re-submit or remind us (unless it's opening day).`}
+                  ) : (
+                    <Text
+                      style={[
+                        s.pageTitleText,
+                        !missingRecommended && s.pageTitleTextNeutral,
+                      ]}
+                    >
+                      {missingRecommended
+                        ? "Please fill in missing fields if known"
+                        : "Please review your submission"}
+                    </Text>
+                  )}
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Location Name</Text>
+                  {locationName?.length === 0 ? (
+                    <Text style={[s.error, s.italic, s.preview]}>
+                      Include a location name
+                    </Text>
+                  ) : (
+                    <Text style={s.preview}>{locationName}</Text>
+                  )}
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Street</Text>
+                  {street?.length === 0 ? (
+                    <Text style={[s.error, s.italic, s.preview]}>
+                      {`We can't map a place without an address`}
+                    </Text>
+                  ) : (
+                    <Text style={s.preview}>{street}</Text>
+                  )}
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>City</Text>
+                  <Text style={s.preview}>{city}</Text>
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>State</Text>
+                  <Text style={s.preview}>{state}</Text>
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Zip</Text>
+                  <Text style={s.preview}>{zip}</Text>
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Country</Text>
+                  <Text style={s.preview}>{countryName}</Text>
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Phone</Text>
+                  <Text style={s.preview}>{phone}</Text>
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Website</Text>
+                  <Text style={s.preview}>{website}</Text>
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Location Notes</Text>
+                  <Text style={s.preview}>{description}</Text>
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>All Ages</Text>
+                  {allAges ? (
+                    <Text style={s.preview}>
+                      {
+                        ALL_AGES_OPTIONS.find(
+                          (option) => option.value === allAges,
+                        )?.label
+                      }
+                    </Text>
+                  ) : (
+                    <Text style={[s.error, s.italic, s.preview]}>
+                      {`None selected. We'll assume this means NO. Please add if known, and to speed up approval.`}
+                    </Text>
+                  )}
+                  {allAges === ALL_AGES_NO && (
+                    <Text style={[s.preview, s.noValueNote, s.italic]}>
+                      {`Note: this selection is used for data management, but will not be displayed in the location details.`}
+                    </Text>
+                  )}
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Free Play</Text>
+                  {paymentType ? (
+                    <Text style={s.preview}>
+                      {
+                        PAYMENT_TYPE_OPTIONS.find(
+                          (option) => option.value === paymentType,
+                        )?.label
+                      }
+                    </Text>
+                  ) : (
+                    <Text style={[s.error, s.italic, s.preview]}>
+                      {`None selected. We'll assume this means NO. Please add if known, and to speed up approval.`}
+                    </Text>
+                  )}
+                  {paymentType === PAYMENT_TYPE_NO && (
+                    <Text style={[s.preview, s.noValueNote, s.italic]}>
+                      {`Note: this selection is used for data management, but will not be displayed in the location details.`}
+                    </Text>
+                  )}
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Location Type</Text>
+                  {hasLocationType ? (
+                    <Text style={s.preview}>
+                      {
+                        locationTypes.find((type) => type.id === locationType)
+                          ?.name
+                      }
+                    </Text>
+                  ) : (
+                    <Text style={[s.error, s.italic, s.preview]}>
+                      {`None selected. Please add if known, and to speed up approval.`}
+                    </Text>
+                  )}
+                </View>
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Operator</Text>
+                  <Text style={s.preview}>
+                    {typeof operator === "number" && operator > -1
+                      ? operators
+                          .filter((op) => op.id === operator)
+                          .map((op) => op.name)
+                      : "None selected"}
                   </Text>
                 </View>
-              </View>
-            ) : (
-              <View style={{ flex: 1, backgroundColor: theme.base1 }}>
-                <ScrollView
-                  contentContainerStyle={{
-                    backgroundColor: theme.base1,
-                    paddingBottom: 30,
-                    paddingTop: machineNameMargin,
-                  }}
-                >
-                  <View style={s.pageTitle}>
-                    {machineList.length === 0 ||
-                    locationName?.length === 0 ||
-                    street.length === 0 ? (
-                      <Text
-                        style={[
-                          { color: theme.purpleLight },
-                          s.pageTitleText,
-                          s.italic,
-                        ]}
-                      >
-                        Please fill in required fields
-                      </Text>
-                    ) : (
-                      <Text style={s.pageTitleText}>
-                        Please review your submission
-                      </Text>
-                    )}
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Location Name</Text>
-                    {locationName?.length === 0 ? (
-                      <Text style={[s.error, s.italic, s.preview]}>
-                        Include a location name
-                      </Text>
-                    ) : (
-                      <Text style={s.preview}>{locationName}</Text>
-                    )}
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Street</Text>
-                    {street?.length === 0 ? (
-                      <Text style={[s.error, s.italic, s.preview]}>
-                        {`We can't map a place without an address`}
-                      </Text>
-                    ) : (
-                      <Text style={s.preview}>{street}</Text>
-                    )}
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>City</Text>
-                    <Text style={s.preview}>{city}</Text>
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>State</Text>
-                    <Text style={s.preview}>{state}</Text>
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Zip</Text>
-                    <Text style={s.preview}>{zip}</Text>
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Country</Text>
-                    <Text style={s.preview}>{countryName}</Text>
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Phone</Text>
-                    <Text style={s.preview}>{phone}</Text>
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Website</Text>
-                    <Text style={s.preview}>{website}</Text>
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Location Notes</Text>
-                    <Text style={s.preview}>{description}</Text>
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>All Ages</Text>
-                    {allAges ? (
-                      <Text style={s.preview}>
-                        {
-                          ALL_AGES_OPTIONS.find(
-                            (option) => option.value === allAges,
-                          )?.label
-                        }
-                      </Text>
-                    ) : (
-                      <Text style={[s.italic, s.preview]}>
-                        {`None selected. We'll assume this means NO. Please add if known, and to speed up approval.`}
-                      </Text>
-                    )}
-                    {allAges === ALL_AGES_NO && (
-                      <Text style={[s.preview, s.noValueNote, s.italic]}>
-                        {`Note: this selection is used for data management, but will not be displayed in the location details.`}
-                      </Text>
-                    )}
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Free Play</Text>
-                    {paymentType ? (
-                      <Text style={s.preview}>
-                        {
-                          PAYMENT_TYPE_OPTIONS.find(
-                            (option) => option.value === paymentType,
-                          )?.label
-                        }
-                      </Text>
-                    ) : (
-                      <Text style={[s.italic, s.preview]}>
-                        {`None selected. We'll assume this means NO. Please add if known, and to speed up approval.`}
-                      </Text>
-                    )}
-                    {paymentType === PAYMENT_TYPE_NO && (
-                      <Text style={[s.preview, s.noValueNote, s.italic]}>
-                        {`Note: this selection is used for data management, but will not be displayed in the location details.`}
-                      </Text>
-                    )}
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Location Type</Text>
-                    {typeof locationType === "number" && locationType > -1 ? (
-                      <Text style={s.preview}>
-                        {
-                          locationTypes.find((type) => type.id === locationType)
-                            ?.name
-                        }
-                      </Text>
-                    ) : (
-                      <Text style={[s.italic, s.preview]}>
-                        {`None selected. Please add if known, and to speed up approval.`}
-                      </Text>
-                    )}
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Operator</Text>
-                    <Text style={s.preview}>
-                      {typeof operator === "number" && operator > -1
-                        ? operators
-                            .filter((op) => op.id === operator)
-                            .map((op) => op.name)
-                        : "None selected"}
+                <View style={s.previewContainer}>
+                  <Text style={[s.previewTitle, s.bold]}>Machine List</Text>
+                  {machineList.length === 0 ? (
+                    <Text style={[s.error, s.italic, s.preview]}>
+                      Include at least one machine
                     </Text>
-                  </View>
-                  <View style={s.previewContainer}>
-                    <Text style={[s.previewTitle, s.bold]}>Machine List</Text>
-                    {machineList.length === 0 ? (
-                      <Text style={[s.error, s.italic, s.preview]}>
-                        Include at least one machine
-                      </Text>
-                    ) : (
-                      <View style={s.preview}>
-                        {machineList.map((m) => (
-                          <Text style={s.previewMachine} key={m.name}>
-                            {m.name} ({m.manufacturer}, {m.year})
-                          </Text>
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                  <View style={s.machineVersionContainer}>
-                    <Text
-                      style={{
-                        paddingHorizontal: 15,
-                        paddingVertical: 10,
-                        color: theme.purpleLight,
-                      }}
-                    >
-                      {`Unsure what "model" the machine is (e.g., Pro, Premium, LE, etc.)? The safest assumption is Pro (the baseline model).`}
-                    </Text>
-                  </View>
-                  {locationAlreadyExists && (
-                    <View style={s.alreadyExistsContainer}>
-                      <Text style={s.alreadyExistsText}>
-                        {`This location seems to already be on the map. Did you search first? Are you sure you want to submit it?`}
-                      </Text>
+                  ) : (
+                    <View style={s.preview}>
+                      {machineList.map((m) => (
+                        <Text style={s.previewMachine} key={m.name}>
+                          {m.name} ({m.manufacturer}, {m.year})
+                        </Text>
+                      ))}
                     </View>
                   )}
-                  <PbmButton
-                    title={"Submit New Location"}
-                    onPress={() => confirmSuggestLocationDetails()}
-                    disabled={
-                      machineList.length === 0 ||
-                      locationName.length === 0 ||
-                      street.length === 0
-                    }
-                  />
-                  <WarningButton
-                    title={"Go Back"}
-                    onPress={() => setShowSuggestLocationModal(false)}
-                  />
-                </ScrollView>
-              </View>
-            )}
-          </Modal>
-          <Text style={[{ marginTop: 10 }, s.text]}>
-            {`Only submit `}
-            <Text style={[s.text, s.bold, s.pinkText]}>{`NEW locations`}</Text>
-            {`.`}
-          </Text>
-          <Text style={[{ marginTop: 10 }, s.text]}>
-            <Text style={[s.text, s.bold]}>{`Do not`}</Text>
-            {` submit your home (even short-term rentals).`}
-          </Text>
-          <Text style={[{ marginTop: 10 }, s.text]}>
-            <Text style={[s.text, s.bold]}>{`Do not`}</Text>
-            {` submit same location `}
-            <Text style={[s.text, s.bold, s.pinkText]}>{`multiple times`}</Text>
-            {`. Review takes 0 - 7 days.`}
-          </Text>
-          <Text style={[{ marginTop: 10 }, s.text]}>
-            {`New business that isn't open yet? We don't add until it's open - `}
-            <Text
-              style={[s.text, s.bold, { textTransform: "uppercase" }]}
-            >{`tell us the opening date`}</Text>
-            {`.`}
-          </Text>
-          <Text style={[s.title, s.bold]}>Location Name</Text>
-          <GooglePlacesAutocomplete
-            ref={autoCompleteRef}
-            predefinedPlaces={[]}
-            keyboardShouldPersistTaps="always"
-            timeout={20000}
-            keepResultsAfterBlur={true}
-            minLength={2}
-            placeholder="ex. Giovanni's Pizza"
-            textInputProps={{
-              placeholderTextColor: theme.indigo4,
-              style: [
-                {
-                  width: deviceWidth - 40,
-                },
-                s.regular,
-                s.textInput,
-                s.radius10,
-              ],
-            }}
-            onPress={(data, details = null) => {
-              setLocation(details);
-              // The details request ends the session; start a fresh one
-              setPlacesSessionToken(newPlacesSessionToken());
-            }}
-            fetchDetails
-            debounce={300}
-            requestUrl={{
-              url: `${global.API_URL}/places`,
-              useOnPlatform: "all",
-              headers: {
-                "X-User-Email": email,
-                "X-User-Token": authentication_token,
-                "X-Api-Token": process.env.EXPO_PUBLIC_PBM_API_TOKEN,
-              },
-            }}
-            query={placesQuery}
-            GooglePlacesDetailsQuery={{
-              sessiontoken: placesSessionToken,
-              fields: PLACES_DETAILS_FIELDS,
-            }}
-            styles={{
-              row: {
-                width: deviceWidth,
-                overflow: "hidden",
-              },
-              description: {
-                fontFamily: "Nunito",
-                fontWeight: "400",
-              },
-            }}
-            disableScroll
-          />
-          <Text style={[s.title, s.bold]}>Street</Text>
-          <TextInput
-            style={[s.textInput, s.regular, s.radius10]}
-            underlineColorAndroid="transparent"
-            onChangeText={(street) => setStreet(street)}
-            returnKeyType="done"
-            placeholder={"ex. 1187 Coast Village Road"}
-            placeholderTextColor={theme.indigo4}
-            textContentType="streetAddressLine1"
-            autoCapitalize="words"
-            value={street}
-          />
-          <Text style={[s.title, s.bold]}>City</Text>
-          <TextInput
-            style={[s.textInput, s.regular, s.radius10]}
-            underlineColorAndroid="transparent"
-            onChangeText={(city) => setCity(city)}
-            returnKeyType="done"
-            placeholder={"ex. Montecito"}
-            placeholderTextColor={theme.indigo4}
-            textContentType="addressCity"
-            autoCapitalize="words"
-            value={city}
-          />
-          <Text style={[s.title, s.bold]}>State</Text>
-          <TextInput
-            style={[s.textInput, s.regular, s.radius10]}
-            underlineColorAndroid="transparent"
-            onChangeText={(state) => setState(state)}
-            returnKeyType="done"
-            placeholder={"ex. CA"}
-            placeholderTextColor={theme.indigo4}
-            textContentType="addressState"
-            autoCapitalize="characters"
-            value={state}
-          />
-          <Text style={[s.title, s.bold]}>Zip Code</Text>
-          <TextInput
-            style={[s.textInput, s.regular, s.radius10]}
-            underlineColorAndroid="transparent"
-            onChangeText={(zip) => setZip(zip)}
-            returnKeyType="done"
-            placeholder={"ex. 93108"}
-            placeholderTextColor={theme.indigo4}
-            textContentType="postalCode"
-            value={zip}
-          />
-          <Text style={[s.title, s.bold]}>Country</Text>
-          <DropDownButton
-            title={countryName}
-            onPress={() => goToFindCountry()}
-          />
-          <Text style={[s.title, s.bold]}>Phone</Text>
-          <TextInput
-            style={[s.textInput, s.regular, s.radius10]}
-            underlineColorAndroid="transparent"
-            onChangeText={(phone) => setPhone(phone)}
-            returnKeyType="done"
-            placeholder={"(805) xxx-xxxx"}
-            placeholderTextColor={theme.indigo4}
-            textContentType="telephoneNumber"
-            autoCapitalize="none"
-            value={phone}
-          />
-          <Text style={[s.title, s.bold]}>Website</Text>
-          <TextInput
-            style={[s.textInput, s.regular, s.radius10]}
-            underlineColorAndroid="transparent"
-            onChangeText={(website) => setWebsite(website)}
-            returnKeyType="done"
-            placeholder={"https://..."}
-            placeholderTextColor={theme.indigo4}
-            textContentType="URL"
-            autoCapitalize="none"
-            value={website}
-          />
-          <Text style={[s.title, s.bold]}>Location Notes</Text>
-          <TextInput
-            multiline={true}
-            style={[
-              { padding: 5, minHeight: 120 },
-              s.textInput,
-              s.regular,
-              s.radius10,
-            ]}
-            onChangeText={(description) => setDescription(description)}
-            underlineColorAndroid="transparent"
-            placeholder={
-              "OPENING DATE; hours; what type of payment system(s) they use (door fee, cash, cards); accessibility issues"
-            }
-            placeholderTextColor={theme.indigo4}
-            textAlignVertical="top"
-          />
-          <Text style={[s.title, s.bold]}>All Ages?</Text>
-          <OptionPickerButton
-            title="All Ages?"
-            description="Leave blank ('None Selected') if you're not sure."
-            options={ALL_AGES_OPTIONS}
-            selectedValue={allAges}
-            onSelect={setAllAges}
-          />
-          <Text style={[s.title, s.bold]}>Free Play?</Text>
-          <OptionPickerButton
-            title="Free Play?"
-            description="Free Play means a place with or without an entrance fee and then the games are free to play. Leave blank ('None Selected') if you're not sure. If some times or some games are not free play, Free Play may still be the best choice (location description should contain details)."
-            options={PAYMENT_TYPE_OPTIONS}
-            selectedValue={paymentType}
-            onSelect={setPaymentType}
-          />
-          <Text style={[s.title, s.bold]}>Location Type</Text>
-          <DropDownButton
-            title={locationTypeName}
-            onPress={() => goToFindLocationType()}
-          />
-          <Text style={[s.title, s.bold]}>Operator</Text>
-          <DropDownButton
-            title={operatorName}
-            onPress={() => goToFindOperator()}
-          />
-          <Text style={[s.title, s.bold]}>Machines</Text>
-          <DropDownButton
-            title={"Select machines"}
-            onPress={() =>
-              navigate("FindMachine", {
-                multiSelect: true,
-                showDone: machineList.length > 0,
-                simpleSort: true,
-              })
-            }
-            rightIcon={
-              <MaterialCommunityIcons name="plus" style={s.plusButton} />
-            }
-          />
-          {machineList.length > 0 ? (
-            <View style={s.machineContainer}>
-              {machineList.map((machine) => (
-                <View key={machine.id} style={s.listContainerStyle}>
-                  <Pressable
-                    style={{ paddingRight: 10 }}
-                    onPress={() => dispatch(removeMachineFromList(machine))}
-                  >
-                    <MaterialCommunityIcons
-                      name="close-circle"
-                      color={theme.indigo4}
-                      size={15}
-                    />
-                  </Pressable>
-                  <Text>{getDisplayText(machine)}</Text>
                 </View>
-              ))}
+                <View style={s.machineVersionContainer}>
+                  <Text
+                    style={{
+                      paddingHorizontal: 15,
+                      paddingVertical: 10,
+                      color: theme.purpleLight,
+                    }}
+                  >
+                    {`Unsure what "model" the machine is (e.g., Pro, Premium, LE, etc.)? The safest assumption is Pro (the baseline model).`}
+                  </Text>
+                </View>
+                {locationAlreadyExists && (
+                  <View style={s.warningContainer}>
+                    <Text style={s.warningText}>
+                      {`This location seems to already be on the map. Did you search first? Are you sure you want to submit it?`}
+                    </Text>
+                  </View>
+                )}
+                {!!suggestLocationError && (
+                  <View style={s.warningContainer}>
+                    <Text style={s.warningText}>
+                      {`Something went wrong submitting this location. Please try again.\n\n${suggestLocationError}`}
+                    </Text>
+                  </View>
+                )}
+                <PbmButton
+                  title={
+                    isSuggestingLocation
+                      ? "Submitting..."
+                      : "Submit New Location"
+                  }
+                  onPress={() => confirmSuggestLocationDetails()}
+                  leftIcon={
+                    isSuggestingLocation ? (
+                      <ActivityIndicator
+                        color={theme.pink1}
+                        style={{ marginRight: 8 }}
+                      />
+                    ) : null
+                  }
+                  disabled={isSuggestingLocation || missingRequired}
+                />
+                <WarningButton
+                  title={"Go Back"}
+                  onPress={() => setShowSuggestLocationModal(false)}
+                  disabled={isSuggestingLocation}
+                />
+              </ScrollView>
             </View>
-          ) : null}
-          <PbmButton
-            title={"Review Submission"}
-            onPress={reviewSubmission}
-            margin={{ marginVertical: 30, marginHorizontal: 30 }}
-          />
-        </KeyboardAwareScrollView>
+          </Modal>
+          <ConfirmationModal
+            visible={showThanksModal}
+            closeModal={closeThanksModal}
+            title="Location Submitted"
+          >
+            <Text style={[s.thanksText, s.bold]}>
+              {`Thanks for submitting that location!`}
+            </Text>
+            <Text style={[s.thanksText, s.thanksSubtext, s.regular]}>
+              {`Review can take 0-7 days. Do not re-submit or remind us (unless it's opening day).`}
+            </Text>
+          </ConfirmationModal>
+          <KeyboardAwareScrollView
+            contentContainerStyle={{
+              backgroundColor: theme.base1,
+              paddingBottom: insets.bottom,
+            }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Text style={[{ marginTop: 10 }, s.text]}>
+              {`Only submit `}
+              <Text
+                style={[s.text, s.bold, s.pinkText]}
+              >{`NEW locations`}</Text>
+              {`.`}
+            </Text>
+            <Text style={[{ marginTop: 10 }, s.text]}>
+              <Text style={[s.text, s.bold]}>{`Do not`}</Text>
+              {` submit your home (even short-term rentals).`}
+            </Text>
+            <Text style={[{ marginTop: 10 }, s.text]}>
+              <Text style={[s.text, s.bold]}>{`Do not`}</Text>
+              {` submit same location `}
+              <Text
+                style={[s.text, s.bold, s.pinkText]}
+              >{`multiple times`}</Text>
+              {`. Review takes 0 - 7 days.`}
+            </Text>
+            <Text style={[{ marginTop: 10 }, s.text]}>
+              {`New business that isn't open yet? We don't add until it's open - `}
+              <Text
+                style={[s.text, s.bold, { textTransform: "uppercase" }]}
+              >{`tell us the opening date`}</Text>
+              {`.`}
+            </Text>
+            <Text style={[s.title, s.bold]}>Location Name</Text>
+            <GooglePlacesAutocomplete
+              ref={autoCompleteRef}
+              predefinedPlaces={[]}
+              keyboardShouldPersistTaps="always"
+              timeout={20000}
+              keepResultsAfterBlur={true}
+              minLength={2}
+              placeholder="ex. Giovanni's Pizza"
+              textInputProps={{
+                placeholderTextColor: theme.indigo4,
+                style: [
+                  {
+                    width: deviceWidth - 40,
+                  },
+                  s.regular,
+                  s.textInput,
+                  s.radius10,
+                ],
+              }}
+              onPress={(data, details = null) => {
+                setLocation(details);
+                // The details request ends the session; start a fresh one
+                setPlacesSessionToken(newPlacesSessionToken());
+              }}
+              fetchDetails
+              debounce={300}
+              requestUrl={{
+                url: `${global.API_URL}/places`,
+                useOnPlatform: "all",
+                headers: {
+                  "X-User-Email": email,
+                  "X-User-Token": authentication_token,
+                  "X-Api-Token": process.env.EXPO_PUBLIC_PBM_API_TOKEN,
+                },
+              }}
+              query={placesQuery}
+              GooglePlacesDetailsQuery={{
+                sessiontoken: placesSessionToken,
+                fields: PLACES_DETAILS_FIELDS,
+              }}
+              styles={{
+                row: {
+                  width: deviceWidth,
+                  overflow: "hidden",
+                },
+                description: {
+                  fontFamily: "Nunito",
+                  fontWeight: "400",
+                },
+              }}
+              disableScroll
+            />
+            <Text style={[s.title, s.bold]}>Street</Text>
+            <TextInput
+              style={[s.textInput, s.regular, s.radius10]}
+              underlineColorAndroid="transparent"
+              onChangeText={(street) => setStreet(street)}
+              returnKeyType="done"
+              placeholder={"ex. 1187 Coast Village Road"}
+              placeholderTextColor={theme.indigo4}
+              textContentType="streetAddressLine1"
+              autoCapitalize="words"
+              value={street}
+            />
+            <Text style={[s.title, s.bold]}>City</Text>
+            <TextInput
+              style={[s.textInput, s.regular, s.radius10]}
+              underlineColorAndroid="transparent"
+              onChangeText={(city) => setCity(city)}
+              returnKeyType="done"
+              placeholder={"ex. Montecito"}
+              placeholderTextColor={theme.indigo4}
+              textContentType="addressCity"
+              autoCapitalize="words"
+              value={city}
+            />
+            <Text style={[s.title, s.bold]}>State</Text>
+            <TextInput
+              style={[s.textInput, s.regular, s.radius10]}
+              underlineColorAndroid="transparent"
+              onChangeText={(state) => setState(state)}
+              returnKeyType="done"
+              placeholder={"ex. CA"}
+              placeholderTextColor={theme.indigo4}
+              textContentType="addressState"
+              autoCapitalize="characters"
+              value={state}
+            />
+            <Text style={[s.title, s.bold]}>Zip Code</Text>
+            <TextInput
+              style={[s.textInput, s.regular, s.radius10]}
+              underlineColorAndroid="transparent"
+              onChangeText={(zip) => setZip(zip)}
+              returnKeyType="done"
+              placeholder={"ex. 93108"}
+              placeholderTextColor={theme.indigo4}
+              textContentType="postalCode"
+              value={zip}
+            />
+            <Text style={[s.title, s.bold]}>Country</Text>
+            <DropDownButton
+              title={countryName}
+              onPress={() => goToFindCountry()}
+            />
+            <Text style={[s.title, s.bold]}>Phone</Text>
+            <TextInput
+              style={[s.textInput, s.regular, s.radius10]}
+              underlineColorAndroid="transparent"
+              onChangeText={(phone) => setPhone(phone)}
+              returnKeyType="done"
+              placeholder={"(805) xxx-xxxx"}
+              placeholderTextColor={theme.indigo4}
+              textContentType="telephoneNumber"
+              autoCapitalize="none"
+              value={phone}
+            />
+            <Text style={[s.title, s.bold]}>Website</Text>
+            <TextInput
+              style={[s.textInput, s.regular, s.radius10]}
+              underlineColorAndroid="transparent"
+              onChangeText={(website) => setWebsite(website)}
+              returnKeyType="done"
+              placeholder={"https://..."}
+              placeholderTextColor={theme.indigo4}
+              textContentType="URL"
+              autoCapitalize="none"
+              value={website}
+            />
+            <Text style={[s.title, s.bold]}>Location Notes</Text>
+            <TextInput
+              multiline={true}
+              style={[
+                { padding: 5, minHeight: 120 },
+                s.textInput,
+                s.regular,
+                s.radius10,
+              ]}
+              onChangeText={(description) => setDescription(description)}
+              underlineColorAndroid="transparent"
+              placeholder={
+                "OPENING DATE; hours; what type of payment system(s) they use (door fee, cash, cards); accessibility issues"
+              }
+              placeholderTextColor={theme.indigo4}
+              textAlignVertical="top"
+            />
+            <Text style={[s.title, s.bold]}>All Ages?</Text>
+            <OptionPickerButton
+              title="All Ages?"
+              description="Leave blank ('None Selected') if you're not sure."
+              options={ALL_AGES_OPTIONS}
+              selectedValue={allAges}
+              onSelect={setAllAges}
+            />
+            <Text style={[s.title, s.bold]}>Free Play?</Text>
+            <OptionPickerButton
+              title="Free Play?"
+              description="Free Play means a place with or without an entrance fee and then the games are free to play. Leave blank ('None Selected') if you're not sure. If some times or some games are not free play, Free Play may still be the best choice (location description should contain details)."
+              options={PAYMENT_TYPE_OPTIONS}
+              selectedValue={paymentType}
+              onSelect={setPaymentType}
+            />
+            <Text style={[s.title, s.bold]}>Location Type</Text>
+            <DropDownButton
+              title={locationTypeName}
+              onPress={() => goToFindLocationType()}
+            />
+            <Text style={[s.title, s.bold]}>Operator</Text>
+            <DropDownButton
+              title={operatorName}
+              onPress={() => goToFindOperator()}
+            />
+            <Text style={[s.title, s.bold]}>Machines</Text>
+            <DropDownButton
+              title={"Select machines"}
+              onPress={() =>
+                navigate("FindMachine", {
+                  multiSelect: true,
+                  showDone: machineList.length > 0,
+                  simpleSort: true,
+                })
+              }
+              rightIcon={
+                <MaterialCommunityIcons name="plus" style={s.plusButton} />
+              }
+            />
+            {machineList.length > 0 ? (
+              <View style={s.machineContainer}>
+                {machineList.map((machine) => (
+                  <View key={machine.id} style={s.listContainerStyle}>
+                    <Pressable
+                      style={{ paddingRight: 10 }}
+                      onPress={() => dispatch(removeMachineFromList(machine))}
+                    >
+                      <MaterialCommunityIcons
+                        name="close-circle"
+                        color={theme.indigo4}
+                        size={15}
+                      />
+                    </Pressable>
+                    <Text>{getDisplayText(machine)}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            <PbmButton
+              title={"Review Submission"}
+              onPress={reviewSubmission}
+              margin={{ marginVertical: 30, marginHorizontal: 30 }}
+            />
+          </KeyboardAwareScrollView>
+        </>
       )}
       <KeyboardToolbar />
     </View>
@@ -805,6 +852,12 @@ const getStyles = (theme, deviceWidth) =>
       fontSize: 18,
       color: theme.pink1,
     },
+    pageTitleNeutral: {
+      backgroundColor: theme.base3,
+    },
+    pageTitleTextNeutral: {
+      color: theme.text2,
+    },
     textInput: {
       backgroundColor: theme.white,
       borderColor: theme.theme == "dark" ? theme.base4 : theme.indigo4,
@@ -820,28 +873,15 @@ const getStyles = (theme, deviceWidth) =>
     radius10: {
       borderRadius: 10,
     },
-    successContainer: {
-      flex: 1,
-      flexDirection: "column",
-      justifyContent: "center",
-      alignItems: "center",
-      backgroundColor: "rgba(0,0,0,0.7)",
-    },
-    successInner: {
-      backgroundColor: theme.base1,
-      borderRadius: 15,
-      width: "80%",
-      paddingVertical: 15,
-    },
-    success: {
+    thanksText: {
       textAlign: "center",
-      fontSize: 15,
-      marginLeft: 40,
-      marginRight: 40,
+      fontSize: 18,
+      paddingHorizontal: 20,
     },
-    successBanner: {
-      fontSize: 20,
-      color: theme.purpleLight,
+    thanksSubtext: {
+      fontSize: 15,
+      marginTop: 10,
+      color: theme.text3,
     },
     error: {
       color: theme.red2,
@@ -875,22 +915,7 @@ const getStyles = (theme, deviceWidth) =>
       backgroundColor: theme.white,
       borderRadius: 15,
     },
-    xButton: {
-      position: "absolute",
-      top: 3,
-      right: 3,
-      color: theme.theme == "dark" ? theme.base4 : theme.base1,
-      textShadowColor:
-        theme.theme == "dark"
-          ? "rgba(0, 0, 0, 0.5)"
-          : "rgba(126, 126, 145, 0.5)",
-      textShadowOffset: {
-        width: 0,
-        height: 2,
-      },
-      textShadowRadius: 3.84,
-    },
-    alreadyExistsContainer: {
+    warningContainer: {
       marginHorizontal: 20,
       marginTop: 10,
       backgroundColor: theme.white,
@@ -898,7 +923,7 @@ const getStyles = (theme, deviceWidth) =>
       borderColor: theme.red2,
       borderWidth: 1,
     },
-    alreadyExistsText: {
+    warningText: {
       paddingHorizontal: 15,
       paddingVertical: 10,
       color: theme.red2,

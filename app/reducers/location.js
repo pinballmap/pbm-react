@@ -20,6 +20,7 @@ import {
   SUGGESTING_LOCATION,
   LOCATION_SUGGESTED,
   RESET_SUGGEST_LOCATION,
+  SUGGEST_LOCATION_FAILURE,
   SET_SELECTED_OPERATOR,
   SET_SELECTED_LOCATION_TYPE,
   IC_ENABLED_UPDATED,
@@ -41,6 +42,7 @@ export const initialState = {
   locationType: null,
   isSuggestingLocation: false,
   locationSuggested: false,
+  suggestLocationError: "",
 };
 
 export default (state = initialState, action) => {
@@ -237,6 +239,7 @@ export default (state = initialState, action) => {
         ...state,
         isSuggestingLocation: true,
         locationSuggested: false,
+        suggestLocationError: "",
       };
     case LOCATION_SUGGESTED:
       return {
@@ -244,11 +247,19 @@ export default (state = initialState, action) => {
         isSuggestingLocation: false,
         locationSuggested: true,
       };
+    case SUGGEST_LOCATION_FAILURE:
+      return {
+        ...state,
+        isSuggestingLocation: false,
+        locationSuggested: false,
+        suggestLocationError: action.error,
+      };
     case RESET_SUGGEST_LOCATION:
       return {
         ...state,
         isSuggestingLocation: false,
         locationSuggested: false,
+        suggestLocationError: "",
       };
     case SET_SELECTED_OPERATOR:
       return {

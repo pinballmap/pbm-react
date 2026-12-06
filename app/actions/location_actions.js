@@ -19,6 +19,7 @@ import {
   SUGGESTING_LOCATION,
   LOCATION_SUGGESTED,
   RESET_SUGGEST_LOCATION,
+  SUGGEST_LOCATION_FAILURE,
   SET_SELECTED_OPERATOR,
   SET_SELECTED_LOCATION_TYPE,
   IC_ENABLED_UPDATED,
@@ -387,8 +388,11 @@ export const locationSuggested = () => (dispatch) => {
   dispatch({ type: LOCATION_SUGGESTED });
 };
 
-export const suggestLocationFailure = () => (dispatch) => {
-  dispatch({ type: RESET_SUGGEST_LOCATION });
+export const suggestLocationFailure = (error) => (dispatch) => {
+  dispatch({
+    type: SUGGEST_LOCATION_FAILURE,
+    error: typeof error === "string" ? error : String(error ?? ""),
+  });
 };
 
 export const resetSuggestLocation = () => ({

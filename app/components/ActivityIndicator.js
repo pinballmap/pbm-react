@@ -5,7 +5,7 @@ const styledActivityIndicator = () => {
   const s = getStyles();
 
   return (
-    <ScrollView contenContainerStyle={s.container}>
+    <ScrollView contentContainerStyle={s.container}>
       <ActivityIndicator color="#fe46b0" />
     </ScrollView>
   );
@@ -14,7 +14,7 @@ const styledActivityIndicator = () => {
 const getStyles = () =>
   StyleSheet.create({
     container: {
-      flex: 1,
+      flexGrow: 1,
       padding: 20,
       display: "flex",
       justifyContent: "center",
