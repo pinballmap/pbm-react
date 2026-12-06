@@ -13,7 +13,11 @@ import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { ThemeContext } from "../theme-context";
 import FavoriteLocation from "./FavoriteLocation";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
-import { formatAddress, getDistanceWithUnit } from "../utils/utilityFunctions";
+import {
+  foreignCountryName,
+  formatAddress,
+  getDistanceWithUnit,
+} from "../utils/utilityFunctions";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import FontAwesome6 from "@react-native-vector-icons/fontawesome6/static";
 import { CustomIcon } from "../components";
@@ -51,6 +55,7 @@ const LocationBottomSheet = React.memo(
       name,
       state,
       zip,
+      country,
       machine_names_first_no_year,
       machine_count,
       street,
@@ -60,6 +65,7 @@ const LocationBottomSheet = React.memo(
       payment_type,
     } = location;
     const cityState = state ? `${city}, ${state}` : city;
+    const countryName = foreignCountryName(country, user.viewerCountry);
 
     const locationType = locations.locationTypes.find(
       (location) => location.id === location_type_id,
@@ -187,7 +193,7 @@ const LocationBottomSheet = React.memo(
                         numberOfLines={1}
                         ellipsizeMode={"tail"}
                       >
-                        {formatAddress(street, cityState, zip)}
+                        {formatAddress(street, cityState, zip, countryName)}
                       </Text>
                     </View>
                     <View style={s.margin}>
@@ -426,7 +432,7 @@ const getStyles = (theme) =>
       alignItems: "center",
     },
     address: {
-      color: theme.text3,
+      color: theme.timestamp,
       fontSize: 14,
       flex: 1,
       marginBottom: 5,

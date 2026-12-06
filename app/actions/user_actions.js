@@ -23,12 +23,13 @@ import {
   FETCHING_LIFE_LIST_MACHINE_IDS_SUCCESS,
   MACHINE_LIFE_LIST_STATUS_UPDATED,
   SET_UPDATE_AVAILABLE,
+  SET_VIEWER_COUNTRY,
 } from "./types";
 import { getCurrentLocation, getData, postData } from "../config/request";
 import { triggerUpdateBounds } from "./locations_actions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { coordsToBounds } from "../utils/utilityFunctions";
-import { retrieveItem } from "../config/utils";
+import { retrieveItem, storeItem } from "../config/utils";
 import { Location } from "expo-location/next";
 import * as Application from "expo-application";
 import { Platform } from "react-native";
@@ -36,6 +37,7 @@ import {
   KEY_DISPLAY_INSIDER_CONNECTED_BADGE_PREFERENCE,
   KEY_REMEMBER_MACHINE_SORT_PREFERENCE,
   KEY_LAST_MACHINE_SORT_ORDER,
+  KEY_VIEWER_COUNTRY,
 } from "../utils/constants";
 
 export const fetchCurrentLocation = (isInitialLoad) => (dispatch, getState) => {
@@ -53,7 +55,10 @@ export const fetchCurrentLocation = (isInitialLoad) => (dispatch, getState) => {
       return Promise.reject();
     })
     .then(
-      (data) => dispatch(getLocationTrackingEnabledSuccess(data)),
+      (data) => {
+        dispatch(updateViewerCountry(data.coordinates));
+        return dispatch(getLocationTrackingEnabledSuccess(data));
+      },
       async () => {
         let coords = {};
         if (isInitialLoad) {
@@ -101,6 +106,29 @@ export const getInitialLocationTrackingEnabledFailure = ({ lat, lon }) => {
 export const getLocationTrackingEnabledFailure = () => ({
   type: FETCHING_LOCATION_TRACKING_FAILURE,
 });
+
+export const setViewerCountry = (viewerCountry) => ({
+  type: SET_VIEWER_COUNTRY,
+  viewerCountry,
+});
+
+let viewerCountryGeocoded = false;
+
+const updateViewerCountry = (coordinates) => (dispatch) => {
+  if (viewerCountryGeocoded) return;
+  viewerCountryGeocoded = true;
+
+  Location.reverseGeocode(coordinates)
+    .then(([address]) => {
+      const viewerCountry = address?.isoCountryCode?.toUpperCase();
+      if (!viewerCountry) return;
+      storeItem(KEY_VIEWER_COUNTRY, viewerCountry);
+      dispatch(setViewerCountry(viewerCountry));
+    })
+    .catch(() => {
+      viewerCountryGeocoded = false;
+    });
+};
 
 export const hideNoLocationTrackingModal = () => ({
   type: HIDE_NO_LOCATION_TRACKING_MODAL,

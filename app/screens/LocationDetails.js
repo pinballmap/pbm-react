@@ -51,6 +51,7 @@ import {
 } from "../actions";
 import {
   alphaSortNameObj,
+  foreignCountryName,
   formatAddress,
   getDistanceWithUnit,
   sortMachinesByLifeListStatus,
@@ -226,6 +227,7 @@ const LocationDetails = (props) => {
     unitPreference,
     displayInsiderConnectedBadgePreference,
     rememberMachineSortPreference,
+    viewerCountry,
   } = props.user;
   const { name: opName, id: opId } =
     operators.find((operator) => operator.id === location.operator_id) ?? {};
@@ -595,7 +597,7 @@ const LocationDetails = (props) => {
   const copyMachineList = async () => {
     const header = [
       location.name,
-      formatAddress(location.street, cityState, location.zip),
+      address,
       `https://pinballmap.com/map/?by_location_id=${location.id}`,
     ].filter(Boolean);
     const machineLines = sortedMachines.map((m) =>
@@ -725,6 +727,12 @@ const LocationDetails = (props) => {
   const cityState = location.state
     ? `${location.city}, ${location.state}`
     : location.city;
+  const address = formatAddress(
+    location.street,
+    cityState,
+    location.zip,
+    foreignCountryName(location.country, viewerCountry),
+  );
 
   const dateDiff = yearsSince(location.date_last_updated);
 
@@ -895,7 +903,7 @@ const LocationDetails = (props) => {
               { marginLeft: 5, marginBottom: 5 },
             ]}
           >
-            {formatAddress(location.street, cityState, location.zip)}
+            {address}
           </Text>
           <View style={s.locationMetaContainer}>
             {location.location_type_id ||

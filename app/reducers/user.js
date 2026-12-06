@@ -24,7 +24,9 @@ import {
   ACCOUNT_DISABLED,
   FETCHING_LIFE_LIST_MACHINE_IDS_SUCCESS,
   SET_UPDATE_AVAILABLE,
+  SET_VIEWER_COUNTRY,
 } from "../actions/types";
+import { getDeviceRegion } from "../utils/utilityFunctions";
 
 export const initialState = {
   isFetchingLocationTrackingEnabled: false,
@@ -52,6 +54,7 @@ export const initialState = {
   isLocationServicesEnabled: true,
   accountDisabled: false,
   updateAvailable: false,
+  viewerCountry: getDeviceRegion(),
 };
 
 export default (state = initialState, action) => {
@@ -217,6 +220,11 @@ export default (state = initialState, action) => {
       return {
         ...state,
         updateAvailable: action.updateAvailable,
+      };
+    case SET_VIEWER_COUNTRY:
+      return {
+        ...state,
+        viewerCountry: action.viewerCountry,
       };
     default:
       return state;

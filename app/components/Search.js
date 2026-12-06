@@ -37,13 +37,14 @@ import { ThemeContext } from "../theme-context";
 import { retrieveItem } from "../config/utils";
 import { SafeAreaView, SafeAreaProvider } from "react-native-safe-area-context";
 import ActivityIndicator from "./ActivityIndicator";
-import { coordsToBounds } from "../utils/utilityFunctions";
+import { coordsToBounds, foreignCountryName } from "../utils/utilityFunctions";
 import PbmButton from "./PbmButton";
 
 const Search = ({
   navigate,
   regions: regionsProp,
   query,
+  user,
   getLocationsByRegion,
   triggerUpdateBounds,
   setSearchBarText,
@@ -54,6 +55,14 @@ const Search = ({
   const { theme } = useContext(ThemeContext);
   const { width: deviceWidth } = useWindowDimensions();
   const s = getStyles(theme, deviceWidth);
+  const viewerCountry = user?.viewerCountry;
+
+  const placeName = ({ city, state, country }) =>
+    [city, state, foreignCountryName(country, viewerCountry)]
+      .filter(Boolean)
+      .join(", ");
+  const cityLabel = (c) => (c.city ? placeName(c) : (c.label ?? c.value));
+  const venueLabel = (l) => (l.city ? `${l.value} (${placeName(l)})` : l.label);
 
   const [q, setQ] = useState("");
   const [foundLocations, setFoundLocations] = useState([]);
@@ -165,14 +174,20 @@ const Search = ({
   const isDuplicate = (search) =>
     recentSearchHistory.findIndex((entry) => {
       if (entry.full_name) return search.full_name === entry.full_name;
-      if (entry.label) return search.label === entry.label;
-      if (entry.value) return search.value === entry.value;
+      if (entry.id) return search.id === entry.id;
+      if (entry.value)
+        return (
+          search.value === entry.value &&
+          (!entry.country || entry.country === search.country)
+        );
       return false;
     });
 
   const clearSearchState = (search) => {
     changeQuery("");
-    setSearchBarText(search.value ? search.value : search.full_name);
+    setSearchBarText(
+      search.full_name ?? (search.id ? search.value : cityLabel(search)),
+    );
     setSearchModalVisible(false);
     if (search) {
       const duplicateIndex = isDuplicate(search);
@@ -190,14 +205,17 @@ const Search = ({
   };
 
   const getLocationsByCity = async (location, idx) => {
-    const { value } = location;
+    const { value, country } = location;
     try {
-      const [city, state] = value.split(", ");
+      const [city, state] = location.city
+        ? [location.city, location.state]
+        : value.split(", ");
       const cityParam = state
-        ? `by_city_id=${city}&by_state_id=${state}`
-        : `by_city_no_state=${city}`;
+        ? `by_city_id=${encodeURIComponent(city)}&by_state_id=${encodeURIComponent(state)}`
+        : `by_city_no_state=${encodeURIComponent(city)}`;
+      const countryParam = country ? `&by_country=${country}` : "";
       const { locations } = await getData(
-        `/locations.json?${cityParam}&no_details=1`,
+        `/locations.json?${cityParam}${countryParam}&no_details=1`,
       );
       if (!Array.isArray(locations) || !locations.length) {
         throw new Error();
@@ -281,13 +299,11 @@ const Search = ({
   const renderCityRow = (location, idx) => (
     <Pressable
       style={({ pressed }) => [{}, pressed ? s.pressed : s.notPressed]}
-      key={location.value}
+      key={`${location.value}-${location.country ?? ""}`}
       onPress={() => getLocationsByCity(location, idx)}
     >
       <View style={s.listContainerStyle}>
-        <Text style={[s.listItemTitle, s.regular]}>
-          {location.label ?? location.value}
-        </Text>
+        <Text style={[s.listItemTitle, s.regular]}>{cityLabel(location)}</Text>
         <Text style={[s.cityRegionRow, s.italic]}>City</Text>
       </View>
     </Pressable>
@@ -300,7 +316,7 @@ const Search = ({
       onPress={() => goToLocation(location, idx)}
     >
       <View style={s.listContainerStyle}>
-        <Text style={[s.listItemTitle, s.regular]}>{location.label}</Text>
+        <Text style={[s.listItemTitle, s.regular]}>{venueLabel(location)}</Text>
       </View>
     </Pressable>
   );
@@ -674,6 +690,7 @@ Search.propTypes = {
   navigate: PropTypes.func,
   regions: PropTypes.object,
   query: PropTypes.object,
+  user: PropTypes.object,
   getLocationsByRegion: PropTypes.func,
   setSearchBarText: PropTypes.func,
   clearSearchBarText: PropTypes.func,

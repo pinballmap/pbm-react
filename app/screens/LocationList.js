@@ -187,6 +187,7 @@ const LocationList = ({
               city={item.city}
               state={item.state}
               zip={item.zip}
+              country={item.country}
               machines={item.machine_names_first}
               navigation={navigation}
               id={item.id}

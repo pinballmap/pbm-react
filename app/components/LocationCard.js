@@ -1,6 +1,7 @@
 import React, { useContext, useRef } from "react";
 import PropTypes from "prop-types";
 import { Animated, StyleSheet, Text, Pressable, View } from "react-native";
+import { useSelector } from "react-redux";
 import { ThemeContext } from "../theme-context";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
@@ -8,7 +9,7 @@ import FontAwesome6 from "@react-native-vector-icons/fontawesome6/static";
 import FavoriteLocation from "./FavoriteLocation";
 import { CustomIcon } from "../components";
 import { PAYMENT_TYPE_FREE_PLAY } from "../utils/constants";
-import { formatAddress } from "../utils/utilityFunctions";
+import { foreignCountryName, formatAddress } from "../utils/utilityFunctions";
 
 const NUM_MACHINES_TO_SHOW = 5;
 
@@ -24,6 +25,7 @@ const LocationCard = ({
   city,
   locationType,
   zip,
+  country,
   saved = false,
   notInListCount,
   userId,
@@ -35,6 +37,8 @@ const LocationCard = ({
   const s = getStyles(theme);
   const { name: type, icon, library } = locationType;
   const cityState = state ? `${city}, ${state}` : city;
+  const viewerCountry = useSelector((st) => st.user.viewerCountry);
+  const countryName = foreignCountryName(country, viewerCountry);
   const allAgesLabel =
     allAges === "Yes"
       ? "All Ages"
@@ -81,14 +85,10 @@ const LocationCard = ({
               </View>
             </View>
             <View style={{ paddingHorizontal: 10, paddingBottom: 5 }}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
                 <MaterialIcons name="location-on" style={s.metaIcon} />
-                <Text
-                  style={[s.address, s.medium]}
-                  numberOfLines={1}
-                  ellipsizeMode={"tail"}
-                >
-                  {formatAddress(street, cityState, zip)}
+                <Text style={[s.address, s.medium]}>
+                  {formatAddress(street, cityState, zip, countryName)}
                 </Text>
               </View>
               <View style={s.margin}>
@@ -337,6 +337,7 @@ LocationCard.propTypes = {
   locationType: PropTypes.object,
   type: PropTypes.string,
   zip: PropTypes.string,
+  country: PropTypes.string,
   state: PropTypes.string,
   distance: PropTypes.string,
   name: PropTypes.string,

@@ -28,6 +28,7 @@ export const KEY_DISPLAY_INSIDER_CONNECTED_BADGE_PREFERENCE =
 export const KEY_REMEMBER_MACHINE_SORT_PREFERENCE =
   "rememberMachineSortPreference"; // Retain the most recent machine sort order across locations
 export const KEY_LAST_MACHINE_SORT_ORDER = "lastMachineSortOrder"; // Most recently selected machine sort order
+export const KEY_VIEWER_COUNTRY = "viewerCountry"; // ISO code of the country the device was last located in
 
 /**
  * Setting Values

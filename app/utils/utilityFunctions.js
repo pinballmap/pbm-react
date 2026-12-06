@@ -1,3 +1,5 @@
+import countries from "./countries";
+
 //This function takes in latitude and longitude of two location and returns the distance between them as the crow flies (in miles)
 export function getDistance(lat1, lon1, lat2, lon2) {
   var R = 3956; // miles
@@ -56,10 +58,34 @@ export const atLeastMinZoom = (bounds) => {
   };
 };
 
-export const formatAddress = (street, cityState, zip) => {
-  return [street, [cityState, zip].filter(Boolean).join(" ")]
+export const formatAddress = (street, cityState, zip, countryName) => {
+  return [street, [cityState, zip].filter(Boolean).join(" "), countryName]
     .filter(Boolean)
     .join(", ");
+};
+
+export const getDeviceRegion = () => {
+  try {
+    const { locale } = Intl.DateTimeFormat().resolvedOptions();
+    return locale?.match(/[-_]([A-Z]{2})(?:[-_]|$)/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+};
+
+let countryNamesByCode;
+
+export const countryName = (country) => {
+  if (!country) return null;
+  const code = country.toUpperCase();
+  countryNamesByCode ??= new Map(countries.map((c) => [c.code, c.name]));
+  return countryNamesByCode.get(code) ?? code;
+};
+
+export const foreignCountryName = (country, viewerCountry) => {
+  if (!country || !viewerCountry) return null;
+  if (country.toUpperCase() === viewerCountry) return null;
+  return countryName(country);
 };
 
 export const formatNumWithCommas = (num) => {

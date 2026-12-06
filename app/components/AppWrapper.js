@@ -15,6 +15,7 @@ import {
   setDisplayInsiderConnectedBadge,
   setRememberMachineSortPreference,
   setLastMachineSortOrder,
+  setViewerCountry,
   setSelectedActivitiesFilter,
   setSelectedLocationActivitiesFilter,
   setActivityMachinesFilter,
@@ -29,6 +30,7 @@ import {
   KEY_DISPLAY_INSIDER_CONNECTED_BADGE_PREFERENCE,
   KEY_REMEMBER_MACHINE_SORT_PREFERENCE,
   KEY_LAST_MACHINE_SORT_ORDER,
+  KEY_VIEWER_COUNTRY,
 } from "../utils/constants";
 import {
   CACHE_KEY_REGIONS,
@@ -118,6 +120,7 @@ const AppWrapper = ({
   setDisplayInsiderConnectedBadge,
   setRememberMachineSortPreference,
   setLastMachineSortOrder,
+  setViewerCountry,
   setSelectedActivitiesFilter,
   setSelectedLocationActivitiesFilter,
   setActivityMachinesFilter,
@@ -197,6 +200,9 @@ const AppWrapper = ({
       retrieveItem(KEY_LAST_MACHINE_SORT_ORDER).then(
         (lastMachineSortOrder) =>
           lastMachineSortOrder && setLastMachineSortOrder(lastMachineSortOrder),
+      );
+      retrieveItem(KEY_VIEWER_COUNTRY).then(
+        (viewerCountry) => viewerCountry && setViewerCountry(viewerCountry),
       );
 
       const savedActivities = (await retrieveItem("selectedActivities")) || [];
@@ -307,6 +313,7 @@ AppWrapper.propTypes = {
   loadLocationTypesFromCache: PropTypes.func,
   loadOperatorsFromCache: PropTypes.func,
   checkAppVersion: PropTypes.func,
+  setViewerCountry: PropTypes.func,
 };
 
 const mapDispatchToProps = (dispatch) => ({
@@ -321,6 +328,8 @@ const mapDispatchToProps = (dispatch) => ({
     dispatch(setRememberMachineSortPreference(pref)),
   setLastMachineSortOrder: (sortOrder) =>
     dispatch(setLastMachineSortOrder(sortOrder)),
+  setViewerCountry: (viewerCountry) =>
+    dispatch(setViewerCountry(viewerCountry)),
   setSelectedActivitiesFilter: (activities) =>
     dispatch(setSelectedActivitiesFilter(activities)),
   setActivityMachinesFilter: (machines) =>

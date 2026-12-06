@@ -144,6 +144,7 @@ export const Saved = ({
                     city={item.location.city}
                     state={item.location.state}
                     zip={item.location.zip}
+                    country={item.location.country}
                     machines={item.location.machines}
                     navigation={navigation}
                     id={item.location.id}

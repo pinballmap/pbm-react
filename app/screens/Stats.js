@@ -5,7 +5,7 @@ import { ThemeContext } from "../theme-context";
 import { getData } from "../config/request";
 import { triggerUpdateBounds } from "../actions";
 import { Screen, Text } from "../components";
-import { formatNumWithCommas } from "../utils/utilityFunctions";
+import { countryName, formatNumWithCommas } from "../utils/utilityFunctions";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -17,11 +17,12 @@ const Stats = ({ navigation }) => {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
 
-  const getLocationsByCity = async (city, state) => {
+  const getLocationsByCity = async (city, state, country) => {
     try {
       const stateParam = state ? `&by_state_id=${state}` : "";
+      const countryParam = country ? `&by_country=${country}` : "";
       const { locations } = await getData(
-        `/locations?by_city_id=${city}${stateParam}&no_details=1`,
+        `/locations?by_city_id=${city}${stateParam}${countryParam}&no_details=1`,
       );
       if (!Array.isArray(locations) || !locations.length) throw new Error();
 
@@ -107,7 +108,8 @@ const Stats = ({ navigation }) => {
 
   const fmt = (val) => (val !== null ? formatNumWithCommas(val) : "...");
 
-  const cityDisplay = (city, state) => (state ? `${city}, ${state}` : city);
+  const cityDisplay = (city, state, country) =>
+    [city, state, countryName(country)].filter(Boolean).join(", ");
 
   return (
     <SafeAreaView edges={["right", "left"]} style={s.background}>
@@ -174,7 +176,7 @@ const Stats = ({ navigation }) => {
                   {location.name}
                 </Text>
                 <Text style={s.rowSub}>
-                  {cityDisplay(location.city, location.state)}
+                  {cityDisplay(location.city, location.state, location.country)}
                 </Text>
               </View>
               <Text style={[s.rowCount, s.semiBold]}>
@@ -188,11 +190,13 @@ const Stats = ({ navigation }) => {
             <Pressable
               key={index}
               style={[s.row, index === arr.length - 1 && s.rowLast]}
-              onPress={() => getLocationsByCity(city.city, city.state)}
+              onPress={() =>
+                getLocationsByCity(city.city, city.state, city.country)
+              }
             >
               <Text style={[s.rank, s.semiBold]}>{index + 1}.</Text>
               <Text style={[s.rowMain, s.rowName, s.semiBold, s.underline]}>
-                {cityDisplay(city.city, city.state)}
+                {cityDisplay(city.city, city.state, city.country)}
               </Text>
               <Text style={[s.rowCount, s.semiBold]}>
                 {formatNumWithCommas(city.location_count)}
@@ -205,11 +209,13 @@ const Stats = ({ navigation }) => {
             <Pressable
               key={index}
               style={[s.row, index === arr.length - 1 && s.rowLast]}
-              onPress={() => getLocationsByCity(city.city, city.state)}
+              onPress={() =>
+                getLocationsByCity(city.city, city.state, city.country)
+              }
             >
               <Text style={[s.rank, s.semiBold]}>{index + 1}.</Text>
               <Text style={[s.rowMain, s.rowName, s.semiBold, s.underline]}>
-                {cityDisplay(city.city, city.state)}
+                {cityDisplay(city.city, city.state, city.country)}
               </Text>
               <Text style={[s.rowCount, s.semiBold]}>
                 {formatNumWithCommas(city.machines_count)}
