@@ -65,6 +65,17 @@ export const setMachineVersionFilter = (machine_group_id) => (dispatch) => {
     machineGroupId: machine_group_id,
   });
 };
+export const switchMachineVersionFilter =
+  (machine, allVersions) => (dispatch, getState) => {
+    const { icFilter } = getState().query;
+    dispatch(setMachineFilterMulti([machine]));
+    dispatch(setIcFilter(icFilter));
+    dispatch(
+      setMachineVersionFilter(
+        allVersions ? machine.machine_group_id : undefined,
+      ),
+    );
+  };
 export const updateNumMachinesSelected = (numMachines) => (dispatch) => {
   dispatch({ type: SET_NUM_MACHINES_FILTER, numMachines });
 };

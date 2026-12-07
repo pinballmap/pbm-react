@@ -1,6 +1,14 @@
 import React, { useEffect, useState, useRef } from "react";
 import { connect, useDispatch } from "react-redux";
-import { Linking, Platform, Pressable, StyleSheet, View } from "react-native";
+import {
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { loadAuth } from "../config/authStorage";
 import { sleep } from "../utils";
 import { getData } from "../config/request";
@@ -15,6 +23,7 @@ import {
   AppAlert,
   ConfirmationModal,
   CustomMapMarkers,
+  MachineSummary,
   Search,
   Text,
   NoLocationTrackingModal,
@@ -46,9 +55,11 @@ import {
   setAllAgesFilter,
   setPaymentTypeFilter,
 } from "../actions";
+import { fetchLifeListMachineIds } from "../actions/user_actions";
 import {
   getSelectedMapLocation,
   getFilterSummaryText,
+  getMachineSummaryParams,
   getVisibleMarkerCounts,
 } from "../selectors";
 import {
@@ -92,8 +103,10 @@ const Map = ({
   locationTypes,
   operators,
   filterSummary,
+  machineSummaryParams,
 }) => {
   const dispatch = useDispatch();
+  const { height: windowHeight } = useWindowDimensions();
   const navigation = useNavigation();
   const cameraRef = useRef(null);
   const _map = useRef(null);
@@ -456,6 +469,11 @@ const Map = ({
     toCurrentLocationRef.current = true;
   };
 
+  const openFilterInfo = () => {
+    if (machineSummaryParams) dispatch(fetchLifeListMachineIds());
+    setFilterInfoVisible(true);
+  };
+
   const mapPress = () => {
     dispatch(setSelectedMapLocation(null));
   };
@@ -593,7 +611,7 @@ const Map = ({
       {filterApplied ? (
         <View style={[{ top: topMargin + 60 }, s.filterRow]}>
           <Pressable
-            onPress={() => setFilterInfoVisible(true)}
+            onPress={openFilterInfo}
             hitSlop={8}
             style={({ pressed }) => [
               s.infoButton,
@@ -623,9 +641,24 @@ const Map = ({
         closeModal={() => setFilterInfoVisible(false)}
         title="Map Filter Summary"
       >
-        <Text style={[s.filterSummaryText, s.regular]}>
-          Showing locations with {filterSummary}.
-        </Text>
+        <ScrollView style={{ maxHeight: windowHeight * 0.7 }}>
+          <Text style={[s.filterSummaryText, s.regular]}>
+            Showing locations with {filterSummary}.
+          </Text>
+          {!!machineSummaryParams && (
+            <View style={s.machineSummary}>
+              <MachineSummary
+                machineId={machineSummaryParams.machineId}
+                versionOnly={machineSummaryParams.versionOnly}
+                onLeaveScreen={() => setFilterInfoVisible(false)}
+                onFilterChange={() => dispatch(reloadMapMarkers())}
+                onLocationPress={(id) =>
+                  navigation.navigate("LocationDetails", { id })
+                }
+              />
+            </View>
+          )}
+        </ScrollView>
       </ConfirmationModal>
       {!isFetchingMarkers &&
         !isFirstLoad &&
@@ -832,12 +865,16 @@ const getStyles = (theme) =>
       fontSize: 16,
       paddingHorizontal: 16,
     },
+    machineSummary: {
+      marginTop: 15,
+    },
   });
 
 const mapStateToProps = (state) => {
   const { locations, query, regions, user, machines, operators } = state;
   const selectedLocation = getSelectedMapLocation(state);
   const filterSummary = getFilterSummaryText(state);
+  const machineSummaryParams = getMachineSummaryParams(state);
   const { numLocations, numMachines } = getVisibleMarkerCounts(state);
   const { locationTrackingServicesEnabled, isLocationServicesEnabled } = user;
 
@@ -847,6 +884,7 @@ const mapStateToProps = (state) => {
     isFetchingMarkers: locations.isFetchingMarkers,
     selectedLocation,
     filterSummary,
+    machineSummaryParams,
     numLocations,
     totalMachines: numMachines,
     isLocationServicesEnabled,

@@ -70,6 +70,17 @@ export const getFilterSummaryText = createSelector(
     }),
 );
 
+const queryMachines = ({ query }) => query.machines;
+const queryMachineGroupId = ({ query }) => query.machineGroupId;
+
+export const getMachineSummaryParams = createSelector(
+  [queryMachines, queryMachineGroupId],
+  (machines, machineGroupId) =>
+    machines?.length === 1
+      ? { machineId: machines[0].id, versionOnly: !machineGroupId }
+      : null,
+);
+
 const mapMarkers = ({ locations }) => locations.mapMarkers;
 const faveLocations = ({ user }) => user.faveLocations;
 export const selectedMapLocation = ({ locations }) =>

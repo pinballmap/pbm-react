@@ -37,6 +37,7 @@ import CustomIcon from "./CustomIcon";
 import Toast, { useToast } from "./Toast";
 import ScrollToTop from "./ScrollToTop";
 import Pagination from "./Pagination";
+import MachineSummary from "./MachineSummary";
 
 export {
   LocationCard,
@@ -79,4 +80,5 @@ export {
   useToast,
   ScrollToTop,
   Pagination,
+  MachineSummary,
 };

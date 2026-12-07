@@ -8,6 +8,7 @@ import {
   ButtonGroup,
   ConfirmationModal,
   LocationCard,
+  MachineSummary,
   Pagination,
   ScrollToTop,
   Text,
@@ -16,8 +17,10 @@ import { getDistanceWithUnit } from "../utils/utilityFunctions";
 import {
   selectLocationListFilterBy,
   getListLocations,
+  reloadMapMarkers,
 } from "../actions/locations_actions";
 import { fetchLifeListMachineIds } from "../actions/user_actions";
+import { getFilterSummaryText, getMachineSummaryParams } from "../selectors";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -27,8 +30,11 @@ const LocationList = ({
   locations,
   user,
   query,
+  filterSummary,
+  machineSummaryParams,
   selectLocationListFilterBy,
   getListLocations,
+  reloadMapMarkers,
   fetchLifeListMachineIds,
 }) => {
   const { theme } = useContext(ThemeContext);
@@ -120,6 +126,12 @@ const LocationList = ({
     getListLocations(bounds, newPage, filterIdx);
   };
 
+  const onMachineFilterChange = () => {
+    setPage(1);
+    getListLocations(bounds, 1, filterIdx);
+    reloadMapMarkers();
+  };
+
   const displayLocations = listLocations;
 
   const showPagination = listPagy && listPagy.pages > 1;
@@ -151,12 +163,32 @@ const LocationList = ({
           onScroll={handleScroll}
           scrollEventThrottle={16}
           ListHeaderComponent={
-            <ButtonGroup
-              onPress={updateIndex}
-              selectedIndex={filterIdx}
-              buttons={["Near", "A-Z", "# Pins", "Date"]}
-              containerStyle={{ marginBottom: 10 }}
-            />
+            <>
+              {!!filterSummary && (
+                <Text style={[s.filterSummaryText, s.regular]}>
+                  Showing locations with {filterSummary}.
+                </Text>
+              )}
+              {!!machineSummaryParams && (
+                <View style={s.machineSummary}>
+                  <MachineSummary
+                    machineId={machineSummaryParams.machineId}
+                    versionOnly={machineSummaryParams.versionOnly}
+                    onFilterChange={onMachineFilterChange}
+                    onShowOnMap={navigation.goBack}
+                    onLocationPress={(id) =>
+                      navigation.navigate("LocationDetails", { id })
+                    }
+                  />
+                </View>
+              )}
+              <ButtonGroup
+                onPress={updateIndex}
+                selectedIndex={filterIdx}
+                buttons={["Near", "A-Z", "# Pins", "Date"]}
+                containerStyle={{ marginBottom: 10 }}
+              />
+            </>
           }
           contentContainerStyle={{
             paddingTop: 10,
@@ -242,27 +274,42 @@ const getStyles = (theme) =>
       textDecorationLine: "underline",
       color: theme.blue4,
     },
+    filterSummaryText: {
+      textAlign: "center",
+      fontSize: 15,
+      paddingHorizontal: 20,
+      marginBottom: 10,
+    },
+    machineSummary: {
+      marginBottom: 10,
+    },
   });
 
 LocationList.propTypes = {
   locations: PropTypes.object,
   user: PropTypes.object,
   query: PropTypes.object,
+  filterSummary: PropTypes.string,
+  machineSummaryParams: PropTypes.object,
   selectLocationListFilterBy: PropTypes.func,
   getListLocations: PropTypes.func,
+  reloadMapMarkers: PropTypes.func,
   fetchLifeListMachineIds: PropTypes.func,
 };
 
-const mapStateToProps = ({ locations, user, query }) => ({
-  locations,
-  user,
-  query,
+const mapStateToProps = (state) => ({
+  locations: state.locations,
+  user: state.user,
+  query: state.query,
+  filterSummary: getFilterSummaryText(state),
+  machineSummaryParams: getMachineSummaryParams(state),
 });
 const mapDispatchToProps = (dispatch) => ({
   selectLocationListFilterBy: (idx) =>
     dispatch(selectLocationListFilterBy(idx)),
   getListLocations: (bounds, page, filterIdx) =>
     dispatch(getListLocations(bounds, page, filterIdx)),
+  reloadMapMarkers: () => dispatch(reloadMapMarkers()),
   fetchLifeListMachineIds: () => dispatch(fetchLifeListMachineIds()),
 });
 export default connect(mapStateToProps, mapDispatchToProps)(LocationList);

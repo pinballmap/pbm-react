@@ -52,6 +52,26 @@ export const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+const TIME_AGO_UNITS = [
+  ["year", 365.25 * 24 * 60 * 60],
+  ["month", 30.44 * 24 * 60 * 60],
+  ["day", 24 * 60 * 60],
+  ["hour", 60 * 60],
+  ["minute", 60],
+];
+
+// Format an ISO datetime string → "3 days ago"
+export const timeAgo = (isoString) => {
+  const seconds = (Date.now() - new Date(isoString)) / 1000;
+  for (const [unit, unitSeconds] of TIME_AGO_UNITS) {
+    if (seconds >= unitSeconds) {
+      const n = Math.floor(seconds / unitSeconds);
+      return `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+    }
+  }
+  return "just now";
+};
+
 // Whole years elapsed since a date string
 export const yearsSince = (dateStr) =>
   Math.floor((Date.now() - new Date(dateStr)) / (365.25 * 24 * 60 * 60 * 1000));
