@@ -207,12 +207,16 @@ const MachineSummary = ({
           )}
         </View>
       </View>
-      {!!rank && (
-        <Text style={[s.row, s.rank, s.regular]}>
-          {version_only ? `${group_name} is the ` : ""}#{rank.toLocaleString()}{" "}
-          most common machine on Pinball Map
-        </Text>
-      )}
+      <Text style={[s.row, s.rank, s.regular]}>
+        {rank ? (
+          <>
+            {version_only ? `${group_name} is the ` : ""}#
+            {rank.toLocaleString()} most common machine on Pinball Map
+          </>
+        ) : (
+          "Not currently at any locations"
+        )}
+      </Text>
       {versions.length > 0 && (
         <Text style={[s.row, s.regular]}>
           <Text style={s.bold}>Versions: </Text>
