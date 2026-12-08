@@ -643,7 +643,7 @@ const Map = ({
       >
         <ScrollView style={{ maxHeight: windowHeight * 0.7 }}>
           <Text style={[s.filterSummaryText, s.regular]}>
-            Showing locations with {filterSummary}.
+            Showing locations with {filterSummary}
           </Text>
           {!!machineSummaryParams && (
             <View style={s.machineSummary}>

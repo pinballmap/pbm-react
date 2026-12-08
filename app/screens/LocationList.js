@@ -166,7 +166,7 @@ const LocationList = ({
             <>
               {!!filterSummary && (
                 <Text style={[s.filterSummaryText, s.regular]}>
-                  Showing locations with {filterSummary}.
+                  Showing locations with {filterSummary}
                 </Text>
               )}
               {!!machineSummaryParams && (
@@ -281,7 +281,11 @@ const getStyles = (theme) =>
       marginBottom: 10,
     },
     machineSummary: {
-      marginBottom: 10,
+      borderRadius: 15,
+      marginHorizontal: 15,
+      marginBottom: 20,
+      paddingVertical: 15,
+      backgroundColor: theme.theme == "dark" ? theme.base2 : theme.base3,
     },
   });
 

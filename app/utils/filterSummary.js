@@ -1,9 +1,3 @@
-// Builds the "Showing locations with ..." sentence describing active map
-// filters, mirroring the pbm (Rails) FilterSummary model so wording stays
-// consistent between the website and app. Ported categories are limited to
-// filters that actually exist in this app (no zone/geography/Stern Army/
-// ipdb_id support here).
-
 const MAX_CATEGORIES = 3;
 const MAX_MACHINE_NAMES = 5;
 
@@ -17,20 +11,11 @@ const toSentence = (items, { two, last }) => {
 const toSentenceOr = (items) =>
   toSentence(items, { two: " or ", last: ", or " });
 
-// query.machines already holds fully-resolved machine objects for a normal
-// selection. query.opdbIdFilter is only ever populated as a deep-link
-// fallback when the requested opdb_id(s) couldn't be resolved against the
-// (global, unscoped) machine catalog at parse time - an id that still
-// doesn't resolve here isn't a real/known machine, so it's dropped rather
-// than described.
 const machineFragment = (query, machinesCatalog) => {
   let names = [];
   let showsOtherModels = false;
   if (query.machines?.length > 0) {
     names = query.machines.map((m) => m.name);
-    // machineGroupId is only set (via the "All Versions" toggle in
-    // FilterMap) when exactly one machine is selected - it broadens the
-    // request from that specific machine to its whole model group.
     showsOtherModels = query.machines.length === 1 && !!query.machineGroupId;
   } else if (query.opdbIdFilter?.length > 0) {
     names = query.opdbIdFilter
