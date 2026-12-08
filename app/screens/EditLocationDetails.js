@@ -285,7 +285,7 @@ function EditLocationDetails({ navigation, ...props }) {
             <Text style={[s.title, s.bold]}>All Ages?</Text>
             <OptionPickerButton
               title="All Ages?"
-              description="Leave blank ('None Selected') if you're not sure."
+              description="Choose 'None Selected' if you're not sure. Note that 'None Selected' will count as no, not all ages."
               options={ALL_AGES_OPTIONS}
               selectedValue={allAges}
               onSelect={setAllAges}
@@ -293,7 +293,9 @@ function EditLocationDetails({ navigation, ...props }) {
             <Text style={[s.title, s.bold]}>Free Play?</Text>
             <OptionPickerButton
               title="Free Play?"
-              description="Free Play means a place with or without an entrance fee and then the games are free to play. Leave blank ('None Selected') if you're not sure. If some times or some games are not free play, Free Play may still be the best choice (location description should contain details)."
+              description={
+                "Free Play means a place with or without an entrance fee and then the games are free to play. Choose 'None Selected' if you're not sure. Note that 'None Selected' will count as no, not free play.\n\nIf some times or some games are not free play, Free Play may still be the best choice (location description should contain details)."
+              }
               options={PAYMENT_TYPE_OPTIONS}
               selectedValue={paymentType}
               onSelect={setPaymentType}

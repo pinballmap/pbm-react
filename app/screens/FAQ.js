@@ -10,6 +10,7 @@ import {
 } from "react-native-safe-area-context";
 import Entypo from "@react-native-vector-icons/entypo/static";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
+import FontAwesome6 from "@react-native-vector-icons/fontawesome6/static";
 import * as WebBrowser from "expo-web-browser";
 import { Image } from "expo-image";
 
@@ -324,9 +325,15 @@ const FAQ = ({ navigation, user, route }) => {
           >{`How do I add a machine to a location?`}</Text>
         </View>
         <View style={s.answer}>
-          <Text
-            style={s.text}
-          >{`First, log in. Then lookup the location and press the + (plus) icon. Then select a machine and add it.`}</Text>
+          <Text style={s.text}>
+            {`First, log in. Then lookup the location and press the `}
+            <MaterialCommunityIcons
+              name="plus-outline"
+              size={18}
+              color={theme.theme == "dark" ? theme.purpleLight : theme.purple}
+            />
+            {` (plus) icon. Then select a machine and add it.`}
+          </Text>
         </View>
         <View style={s.question}>
           <Text
@@ -334,9 +341,11 @@ const FAQ = ({ navigation, user, route }) => {
           >{`How do I remove a machine from a location?`}</Text>
         </View>
         <View style={s.answer}>
-          <Text
-            style={s.text}
-          >{`First, log in. Press on the machine name, and then look for the "remove" button or the trash can icon. Or, instead of pressing the machine name, you can drag it left and press the trash can icon.`}</Text>
+          <Text style={s.text}>
+            {`First, log in. Press on the machine name, and then look for the "remove" button or the `}
+            <FontAwesome6 name="trash-can" size={16} color="#e4606a" />
+            {` trash can icon.`}
+          </Text>
         </View>
         <View style={s.question}>
           <Text
@@ -544,7 +553,7 @@ const FAQ = ({ navigation, user, route }) => {
             {`There are numerous reasons why a new location was not added to the map. Here are some:`}
           </Text>
           <Text style={s.text}>
-            {`\u2022 Not enough time has passed. Please allow 0-7 days before a location is approved. Submissions go to different people, depending on where the location is in the world. And these people work at different paces. Reminder, we're all volunteers with the goal of having a very clean data set.`}
+            {`\u2022 Not enough time has passed. Please allow 0-7 days before a location is approved. Submissions go to different people, depending on where the location is in the world. And these people work at different paces. Reminder: we're all volunteers with the goal of having a very clean data set.`}
           </Text>
           <Text style={s.text}>
             {`\u2022 The location you submitted isn't open yet. Many locations are submitted by the business owners themselves (and people helping out those businesses), and we are honored that they think of us when they are prepping to launch their business. But guess who are also eager folks? Pinball players! So if a location gets added to the map before it's open to the world, people will drive all the way there, discover an un-opened business, and then... you guessed it! They then yell at us about it. It doesn't matter if there's a location description saying "Opens on May 5." People do not read (except you).`}
@@ -563,7 +572,7 @@ const FAQ = ({ navigation, user, route }) => {
             {`For over 15 years, we have maintained both an automated list of IFPA events as well as the ability to manually add individual events. In the early days we spent a lot of time adding leagues and other calendar items. However, the IFPA got more and more popular and people stopped submitting events to us.`}
           </Text>
           <Text style={s.text}>
-            {`Anyway, what we've learned is that manually managing events is not sustainable. If you want non-IFPA events listed, then you need to provide a JSON source for us to automatically fetch and parse. We would rather write code that works with your exports than do manually work.`}
+            {`Anyway, what we've learned is that manually managing events is not sustainable. If you want non-IFPA events listed, then you need to provide a JSON source for us to automatically fetch and parse. We would rather write code that works with your exports than do manual work.`}
           </Text>
           <Text style={s.text}>
             <Text
@@ -729,7 +738,7 @@ const FAQ = ({ navigation, user, route }) => {
         <View style={s.question}>
           <Text
             style={[s.font18, s.bold]}
-          >{`I do not have an account, and when I press some buttons I get sent to a login screen. Why do I need to login?`}</Text>
+          >{`I do not have an account, and when I press some buttons I get a login prompt. Why do I need to login?`}</Text>
         </View>
         <View style={s.answer}>
           <Text style={s.text}>

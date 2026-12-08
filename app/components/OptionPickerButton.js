@@ -45,7 +45,7 @@ const OptionPickerButton = ({
         {!!description && (
           <Text style={[s.description, s.regular]}>{description}</Text>
         )}
-        {items.map((item) => {
+        {items.map((item, index) => {
           const isSelected = item.value === selectedValue;
           return (
             <Pressable
@@ -56,6 +56,7 @@ const OptionPickerButton = ({
               }}
               style={({ pressed }) => [
                 s.item,
+                index === 0 && s.itemFirst,
                 isSelected && s.itemSelected,
                 pressed && s.itemPressed,
               ]}
@@ -113,12 +114,19 @@ const getStyles = (theme) =>
       justifyContent: "space-between",
       alignItems: "center",
       paddingHorizontal: 20,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.indigo4,
+      backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
+    },
+    itemFirst: {
+      borderTopWidth: 1,
+      borderTopColor: theme.indigo4,
     },
     itemSelected: {
       backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
     },
     itemPressed: {
-      opacity: 0.6,
+      backgroundColor: theme.base3,
     },
     itemText: {
       fontSize: 16,

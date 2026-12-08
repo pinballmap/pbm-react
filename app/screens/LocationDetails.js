@@ -897,10 +897,9 @@ const LocationDetails = (props) => {
           <Text
             selectable
             style={[
-              s.text2,
               s.regular,
               s.fontSize16,
-              { marginLeft: 5, marginBottom: 5 },
+              { marginLeft: 5, marginBottom: 5, color: theme.timestamp },
             ]}
           >
             {address}
@@ -1862,7 +1861,7 @@ const LocationDetails = (props) => {
         closeModal={() => setSortModalVisible(false)}
         title="Change Sort Order"
       >
-        {sortOptions.map((option) => {
+        {sortOptions.map((option, index) => {
           const isSelected = option.key === sortOrder;
           return (
             <Pressable
@@ -1876,8 +1875,9 @@ const LocationDetails = (props) => {
               }}
               style={({ pressed }) => [
                 s.sortModalItem,
+                index === 0 && s.sortModalItemFirst,
                 isSelected && s.sortModalItemSelected,
-                pressed && s.yearButtonPressed,
+                pressed && s.sortModalItemPressed,
               ]}
             >
               <Text
@@ -2078,8 +2078,8 @@ const getStyles = (theme, deviceWidth) =>
     },
     mapButton: {
       position: "absolute",
-      right: 12,
-      bottom: 60,
+      right: 64,
+      bottom: 10,
     },
     shareButton: {
       position: "absolute",
@@ -2146,9 +2146,19 @@ const getStyles = (theme, deviceWidth) =>
       justifyContent: "space-between",
       alignItems: "center",
       paddingHorizontal: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.indigo4,
+      backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
+    },
+    sortModalItemFirst: {
+      borderTopWidth: 1,
+      borderTopColor: theme.indigo4,
     },
     sortModalItemSelected: {
       backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
+    },
+    sortModalItemPressed: {
+      backgroundColor: theme.base3,
     },
     sortModalItemText: {
       fontSize: 16,
@@ -2156,9 +2166,6 @@ const getStyles = (theme, deviceWidth) =>
     },
     sortModalItemTextSelected: {
       color: theme.text2,
-    },
-    yearButtonPressed: {
-      opacity: 0.6,
     },
     lmxCountText: {
       fontSize: 16,
@@ -2262,7 +2269,7 @@ const getStyles = (theme, deviceWidth) =>
       justifyContent: "center",
     },
     squareButton: {
-      paddingVertical: 8,
+      paddingVertical: 6,
       paddingHorizontal: 4,
       width: SQUARE_BUTTON_WIDTH,
       borderRadius: 12,

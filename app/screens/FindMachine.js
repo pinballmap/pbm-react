@@ -667,7 +667,7 @@ const FindMachine = ({
         closeModal={() => setSortModalVisible(false)}
         title="Change Sort Order"
       >
-        {sortOptions.map((option) => {
+        {sortOptions.map((option, index) => {
           const isSelected = option.key === sortOrder;
           return (
             <Pressable
@@ -678,6 +678,7 @@ const FindMachine = ({
               }}
               style={({ pressed }) => [
                 s.sortModalItem,
+                index === 0 && s.sortModalItemFirst,
                 isSelected && s.sortModalItemSelected,
                 isSelected && s.bold,
                 pressed && s.sortModalItemPressed,
@@ -919,9 +920,16 @@ const getStyles = (theme) =>
       justifyContent: "space-between",
       alignItems: "center",
       paddingHorizontal: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.indigo4,
+      backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
+    },
+    sortModalItemFirst: {
+      borderTopWidth: 1,
+      borderTopColor: theme.indigo4,
     },
     sortModalItemPressed: {
-      opacity: 0.6,
+      backgroundColor: theme.base3,
     },
     sortModalItemSelected: {
       backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
