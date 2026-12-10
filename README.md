@@ -14,6 +14,15 @@ If you want to contribute to the development of the Pinball Map React Native app
 
 Release dates are approximate, given that review times vary between the App Store and Play Store.
 
+### 5.5.2
+
+December 10, 2026
+
+- Include machine summary info in the "filter summary" and the location list. This is displayed when you filter by a single machine. Includes useful info.
+- Include filter summary in location list.
+- Added a "copy machine list" button to the location details screen.
+- Include country name for foreign locations.
+
 ### 5.5.1
 
 November 16, 2026

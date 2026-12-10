@@ -7,7 +7,7 @@ export default {
       enabled: false,
     },
     runtimeVersion: "1.0.0",
-    version: "5.5.1",
+    version: "5.5.2",
     slug: "pbm-app",
     owner: "pinballmap",
     name: IS_DEV ? "Pinball Map (Dev)" : "Pinball Map",
@@ -143,7 +143,7 @@ export default {
         dark: "app/assets/images/ios-icon-dark.png",
         tinted: "app/assets/images/ios-icon-tinted.png",
       },
-      buildNumber: "329",
+      buildNumber: "332",
       supportsTablet: true,
       associatedDomains: [
         "applinks:pinballmap.com",
@@ -189,7 +189,7 @@ export default {
         "ACCESS_FINE_LOCATION",
         "WRITE_EXTERNAL_STORAGE",
       ],
-      versionCode: 292,
+      versionCode: 295,
       adaptiveIcon: {
         backgroundColor: "#ebecff",
         foregroundImage: "app/assets/images/adaptive-foreground.png",
