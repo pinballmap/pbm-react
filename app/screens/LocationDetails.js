@@ -1083,7 +1083,7 @@ const LocationDetails = (props) => {
                   ]}
                   onPress={() =>
                     Linking.openURL(
-                      `https://www.google.com/maps/search/?api=1&query=${location.name}&query_place_id=${location.place_id}`,
+                      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.name)}&query_place_id=${encodeURIComponent(location.place_id)}`,
                     )
                   }
                 >
