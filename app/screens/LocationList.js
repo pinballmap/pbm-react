@@ -5,15 +5,16 @@ import { FlatList, Linking, StyleSheet, View } from "react-native";
 import { ThemeContext } from "../theme-context";
 import {
   ActivityIndicator,
-  ButtonGroup,
-  ConfirmationModal,
   LocationCard,
   MachineSummary,
   Pagination,
   ScrollToTop,
+  SortOrderButton,
+  SortOrderModal,
   Text,
 } from "../components";
 import { getDistanceWithUnit } from "../utils/utilityFunctions";
+import { LOCATION_SORT_OPTIONS } from "../utils/constants";
 import {
   selectLocationListFilterBy,
   getListLocations,
@@ -23,8 +24,6 @@ import { fetchLifeListMachineIds } from "../actions/user_actions";
 import { getFilterSummaryText, getMachineSummaryParams } from "../selectors";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-const NEAR_FILTER_IDX = 0;
 
 const LocationList = ({
   locations,
@@ -42,8 +41,7 @@ const LocationList = ({
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const [page, setPage] = useState(1);
-  const [showNoLocationTrackingModal, setShowNoLocationTrackingModal] =
-    useState(false);
+  const [sortModalVisible, setSortModalVisible] = useState(false);
   const [showScrollToTop, setShowScrollToTop] = useState(false);
   const flatListRef = useRef(null);
   const needsRefetchRef = useRef(true);
@@ -66,7 +64,7 @@ const LocationList = ({
     lifeListMachineIds,
   } = user;
   const { swLat, swLon, neLat, neLon } = query;
-  const filterIdx = locations.selectedLocationListFilter;
+  const sortKey = locations.selectedLocationListFilter;
   const bounds = { swLat, swLon, neLat, neLon };
   const lifeListMachineIdSet = useMemo(
     () => new Set(lifeListMachineIds),
@@ -76,6 +74,14 @@ const LocationList = ({
   useEffect(() => {
     listNeedsRefetchRef.current = listNeedsRefetch;
   }, [listNeedsRefetch]);
+
+  useEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <SortOrderButton onPress={() => setSortModalVisible(true)} />
+      ),
+    });
+  }, [navigation]);
 
   // Keep the "not in list" counts fresh every time this screen is viewed,
   // since machines can be added/removed from the life list elsewhere (e.g.
@@ -89,26 +95,24 @@ const LocationList = ({
   // Fetch on mount and when bounds change. Skip the fetch when merely returning
   // from a child screen (e.g. LocationDetails) so the user's page and scroll
   // position are preserved, unless machines were added/removed (listNeedsRefetch).
-  // filterIdx is intentionally excluded: filter changes always call getListLocations
-  // directly via updateIndex.
+  // sortKey is intentionally excluded: sort changes always call getListLocations
+  // directly via updateSort.
   useEffect(() => {
     needsRefetchRef.current = true;
     return navigation.addListener("focus", () => {
       if (!needsRefetchRef.current && !listNeedsRefetchRef.current) return;
       needsRefetchRef.current = false;
       setPage(1);
-      getListLocations(bounds, 1, filterIdx);
+      getListLocations(bounds, 1, sortKey);
     });
   }, [navigation, swLat, swLon, neLat, neLon]); // eslint-disable-line
 
-  const updateIndex = (buttonIndex) => {
-    if (buttonIndex === NEAR_FILTER_IDX && !locationTrackingServicesEnabled) {
-      setShowNoLocationTrackingModal(true);
-    }
-    selectLocationListFilterBy(buttonIndex);
+  const updateSort = (newSortKey) => {
+    if (newSortKey === sortKey) return;
+    selectLocationListFilterBy(newSortKey);
     setPage(1);
     flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-    getListLocations(bounds, 1, buttonIndex);
+    getListLocations(bounds, 1, newSortKey);
   };
 
   const handleScroll = (event) => {
@@ -123,12 +127,12 @@ const LocationList = ({
   const goToPage = (newPage) => {
     setPage(newPage);
     flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-    getListLocations(bounds, newPage, filterIdx);
+    getListLocations(bounds, newPage, sortKey);
   };
 
   const onMachineFilterChange = () => {
     setPage(1);
-    getListLocations(bounds, 1, filterIdx);
+    getListLocations(bounds, 1, sortKey);
     reloadMapMarkers();
   };
 
@@ -138,22 +142,27 @@ const LocationList = ({
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.base1 }}>
-      <ConfirmationModal
-        visible={showNoLocationTrackingModal}
-        closeModal={() => setShowNoLocationTrackingModal(false)}
+      <SortOrderModal
+        visible={sortModalVisible}
+        closeModal={() => setSortModalVisible(false)}
+        options={LOCATION_SORT_OPTIONS}
+        selectedKey={sortKey}
+        onSelect={updateSort}
       >
-        <View>
-          <Text style={[s.confirmText, s.regular]}>
-            Location tracking must be enabled to use this feature.
-          </Text>
-          <Text
-            style={[s.confirmText, s.regular, s.link, s.margin10]}
-            onPress={() => Linking.openSettings()}
-          >
-            Go to phone settings to enable
-          </Text>
-        </View>
-      </ConfirmationModal>
+        {!locationTrackingServicesEnabled && (
+          <View style={s.trackingNote}>
+            <Text style={[s.confirmText, s.regular]}>
+              Location tracking must be enabled to sort by Near.
+            </Text>
+            <Text
+              style={[s.confirmText, s.regular, s.link, s.margin10]}
+              onPress={() => Linking.openSettings()}
+            >
+              Go to phone settings to enable
+            </Text>
+          </View>
+        )}
+      </SortOrderModal>
       {isFetchingList ? (
         <ActivityIndicator />
       ) : (
@@ -162,6 +171,7 @@ const LocationList = ({
           data={displayLocations}
           onScroll={handleScroll}
           scrollEventThrottle={16}
+          scrollsToTop={false}
           ListHeaderComponent={
             <>
               {!!filterSummary && (
@@ -182,12 +192,6 @@ const LocationList = ({
                   />
                 </View>
               )}
-              <ButtonGroup
-                onPress={updateIndex}
-                selectedIndex={filterIdx}
-                buttons={["Near", "A-Z", "# Pins", "Date"]}
-                containerStyle={{ marginBottom: 10 }}
-              />
             </>
           }
           contentContainerStyle={{
@@ -234,6 +238,7 @@ const LocationList = ({
               userId={userId}
               allAges={item.all_ages}
               paymentType={item.payment_type}
+              faveCount={item.fave_count}
             />
           )}
           keyExtractor={(item) => `list-item-${item.id}`}
@@ -269,6 +274,9 @@ const getStyles = (theme) =>
     margin10: {
       marginTop: 10,
       marginBottom: 5,
+    },
+    trackingNote: {
+      marginTop: 15,
     },
     link: {
       textDecorationLine: "underline",

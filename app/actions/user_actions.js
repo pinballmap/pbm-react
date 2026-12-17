@@ -193,17 +193,25 @@ export const addFavoriteLocation = (location_id) => (dispatch, getState) => {
 
   return postData(`/users/${id}/add_fave_location.json`, body)
     .then(
-      () => dispatch(favoriteLocationAdded()),
+      (data) => dispatch(favoriteLocationAdded(location_id, data.fave_count)),
       (err) => {
+        if (
+          typeof err === "string" &&
+          err.includes("already saved as a fave")
+        ) {
+          return;
+        }
         throw err;
       },
     )
     .then(() => dispatch(getFavoriteLocations(id)));
 };
 
-export const favoriteLocationAdded = () => {
+export const favoriteLocationAdded = (id, faveCount) => {
   return {
     type: FAVORITE_LOCATION_ADDED,
+    id,
+    faveCount,
   };
 };
 
@@ -216,24 +224,25 @@ export const removeFavoriteLocation = (location_id) => (dispatch, getState) => {
   };
 
   return postData(`/users/${id}/remove_fave_location.json`, body).then(
-    () => dispatch(favoriteLocationRemoved(location_id)),
+    (data) => dispatch(favoriteLocationRemoved(location_id, data.fave_count)),
     (err) => {
       throw err;
     },
   );
 };
 
-export const favoriteLocationRemoved = (id) => {
+export const favoriteLocationRemoved = (id, faveCount) => {
   return {
     type: FAVORITE_LOCATION_REMOVED,
     id,
+    faveCount,
   };
 };
 
-export const selectFavoriteLocationFilterBy = (idx) => {
+export const selectFavoriteLocationFilterBy = (sortKey) => {
   return {
     type: SELECT_FAVORITE_LOCATION_FILTER_BY,
-    idx,
+    sortKey,
   };
 };
 

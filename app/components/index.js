@@ -38,6 +38,8 @@ import Toast, { useToast } from "./Toast";
 import ScrollToTop from "./ScrollToTop";
 import Pagination from "./Pagination";
 import MachineSummary from "./MachineSummary";
+import SortOrderModal, { SortOrderButton } from "./SortOrderModal";
+import FaveCountPill from "./FaveCountPill";
 
 export {
   LocationCard,
@@ -81,4 +83,7 @@ export {
   ScrollToTop,
   Pagination,
   MachineSummary,
+  SortOrderModal,
+  SortOrderButton,
+  FaveCountPill,
 };

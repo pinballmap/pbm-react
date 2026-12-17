@@ -16,6 +16,7 @@ import {
 } from "./types";
 import { getData } from "../config/request";
 import { atLeastMinZoom, coordsToBounds } from "../utils/utilityFunctions";
+import { LOCATION_SORT_NEAR } from "../utils/constants";
 
 export const fetchLocationTypes = (url) => (dispatch) => {
   dispatch({ type: FETCHING_LOCATION_TYPES });
@@ -167,18 +168,23 @@ export const autoRefreshMapMarkers = (bounds) => (dispatch, getState) => {
   return true;
 };
 
-// Sort order for list requests. Index matches the ButtonGroup in LocationList:
-// 0=Near, 1=A-Z, 2=# Pins, 3=Date
-const ORDER_BY_MAP = ["distance", "name", "machine_count", "updated_at"];
+// Keyed by LOCATION_SORT_OPTIONS keys
+const ORDER_BY_MAP = {
+  near: "distance",
+  alpha: "name",
+  machine_count: "machine_count",
+  updated: "date_last_updated",
+  fave_count: "fave_count",
+};
 const DEFAULT_LIST_LIMIT = 50;
 
 export const getListLocations =
-  ({ swLat, swLon, neLat, neLon }, page = 1, filterIdx = 0) =>
+  ({ swLat, swLon, neLat, neLon }, page = 1, sortKey = LOCATION_SORT_NEAR) =>
   (dispatch, getState) => {
     const { query, user } = getState();
     const filterParams = buildFilterQueryString(query, user.id);
-    const isNear = filterIdx === 0;
-    const orderBy = ORDER_BY_MAP[filterIdx] ?? "name";
+    const isNear = sortKey === LOCATION_SORT_NEAR;
+    const orderBy = ORDER_BY_MAP[sortKey] ?? "name";
     const nearParams =
       isNear && user.lat && user.lon
         ? `&user_lat=${user.lat}&user_lon=${user.lon}`
@@ -219,10 +225,10 @@ export const triggerUpdateBounds = (bounds) => (dispatch) => {
   });
 };
 
-export const selectLocationListFilterBy = (idx) => {
+export const selectLocationListFilterBy = (sortKey) => {
   return {
     type: SELECT_LOCATION_LIST_FILTER_BY,
-    idx,
+    sortKey,
   };
 };
 

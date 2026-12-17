@@ -6,7 +6,7 @@ import { ThemeContext } from "../theme-context";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import FontAwesome6 from "@react-native-vector-icons/fontawesome6/static";
-import FavoriteLocation from "./FavoriteLocation";
+import FaveCountPill from "./FaveCountPill";
 import { CustomIcon } from "../components";
 import { PAYMENT_TYPE_FREE_PLAY } from "../utils/constants";
 import { foreignCountryName, formatAddress } from "../utils/utilityFunctions";
@@ -31,6 +31,7 @@ const LocationCard = ({
   userId,
   allAges,
   paymentType,
+  faveCount,
 }) => {
   const { theme } = useContext(ThemeContext);
   const fadeAnim = useRef(new Animated.Value(1)).current;
@@ -77,12 +78,12 @@ const LocationCard = ({
                   {locationName}
                 </Text>
               </View>
-              <View style={s.heartItem}>
-                <FavoriteLocation
-                  locationId={id}
-                  removeFavorite={removeFavorite}
-                />
-              </View>
+              <FaveCountPill
+                locationId={id}
+                faveCount={faveCount}
+                removeFavorite={removeFavorite}
+                style={s.faveCountPill}
+              />
             </View>
             <View style={{ paddingHorizontal: 10, paddingBottom: 5 }}>
               <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
@@ -249,11 +250,8 @@ const getStyles = (theme) =>
       paddingVertical: 10,
       justifyContent: "center",
     },
-    heartItem: {
-      justifyContent: "center",
+    faveCountPill: {
       alignSelf: "flex-start",
-      height: 34,
-      width: 34,
       marginRight: 10,
       marginTop: 4,
     },
@@ -351,6 +349,7 @@ LocationCard.propTypes = {
   userId: PropTypes.number,
   allAges: PropTypes.string,
   paymentType: PropTypes.string,
+  faveCount: PropTypes.number,
 };
 
 export default LocationCard;

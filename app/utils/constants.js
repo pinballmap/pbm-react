@@ -68,3 +68,12 @@ export const PAYMENT_TYPE_OPTIONS = [
   { value: PAYMENT_TYPE_FREE_PLAY, label: "Free Play" },
   { value: PAYMENT_TYPE_NO, label: "Not Free Play" },
 ];
+
+export const LOCATION_SORT_NEAR = "near";
+export const LOCATION_SORT_OPTIONS = [
+  { key: LOCATION_SORT_NEAR, label: "Near" },
+  { key: "alpha", label: "A-Z" },
+  { key: "machine_count", label: "# of Machines" },
+  { key: "fave_count", label: "Most Saved" },
+  { key: "updated", label: "Last Updated" },
+];

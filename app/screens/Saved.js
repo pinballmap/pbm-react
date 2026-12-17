@@ -1,41 +1,64 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { connect } from "react-redux";
-import { FlatList, StyleSheet, View } from "react-native";
+import { FlatList, Linking, StyleSheet, View } from "react-native";
 import FontAwesome5 from "@react-native-vector-icons/fontawesome5/static";
 import { ThemeContext } from "../theme-context";
 import {
-  ButtonGroup,
   LocationCard,
   NotLoggedIn,
   ScrollToTop,
+  SortOrderButton,
+  SortOrderModal,
   Text,
 } from "../components";
 import { getDistance, getDistanceWithUnit } from "../utils/utilityFunctions";
+import { LOCATION_SORT_NEAR, LOCATION_SORT_OPTIONS } from "../utils/constants";
 import {
   selectFavoriteLocationFilterBy,
   fetchLifeListMachineIds,
 } from "../actions/user_actions";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const sortLocations = (locations, idx, lat, lon) => {
+const RECENTLY_SAVED_SORT = {
+  key: "recently_saved",
+  label: "Recently Saved by You",
+};
+const SAVED_SORT_OPTIONS = [...LOCATION_SORT_OPTIONS, RECENTLY_SAVED_SORT];
+
+const compareNames = (a, b) => {
+  const locA = a.location.name.toUpperCase();
+  const locB = b.location.name.toUpperCase();
+  return locA < locB ? -1 : locA === locB ? 0 : 1;
+};
+
+const descendingThenName = (getValue) => (a, b) => {
+  const valA = getValue(a.location) ?? "";
+  const valB = getValue(b.location) ?? "";
+  if (valA === valB) return compareNames(a, b);
+  return valA < valB ? 1 : -1;
+};
+
+const sortLocations = (locations, sortKey, lat, lon) => {
   const locs = [...locations];
-  switch (idx) {
-    case 0:
+  switch (sortKey) {
+    case LOCATION_SORT_NEAR:
       return locs.sort(
         (a, b) =>
           getDistance(lat, lon, a.location.lat, a.location.lon) -
           getDistance(lat, lon, b.location.lat, b.location.lon),
       );
-    case 1:
-      return locs.sort((a, b) => {
-        const locA = a.location.name.toUpperCase();
-        const locB = b.location.name.toUpperCase();
-        return locA < locB ? -1 : locA === locB ? 0 : 1;
-      });
-    case 2:
+    case "alpha":
+      return locs.sort(compareNames);
+    case "machine_count":
+      return locs.sort(descendingThenName((l) => l.machines.length));
+    case "updated":
+      return locs.sort(descendingThenName((l) => l.date_last_updated));
+    case "fave_count":
+      return locs.sort(descendingThenName((l) => l.fave_count));
+    case RECENTLY_SAVED_SORT.key:
       return locs.sort(
-        (a, b) => new Date(b.updated_at) - new Date(a.updated_at),
+        (a, b) => new Date(b.created_at) - new Date(a.created_at),
       );
     default:
       return locs;
@@ -53,6 +76,7 @@ export const Saved = ({
   const s = getStyles(theme);
   const insets = useSafeAreaInsets();
   const [showScrollToTop, setShowScrollToTop] = useState(false);
+  const [sortModalVisible, setSortModalVisible] = useState(false);
   const flatListRef = useRef(null);
   const {
     id: userId,
@@ -63,7 +87,22 @@ export const Saved = ({
     lat,
     lon,
     lifeListMachineIds,
+    locationTrackingServicesEnabled,
   } = user;
+  const canSort = loggedIn && faveLocations.length > 1;
+
+  useEffect(() => {
+    navigation.setOptions({
+      headerRight: canSort
+        ? () => <SortOrderButton onPress={() => setSortModalVisible(true)} />
+        : undefined,
+    });
+  }, [navigation, canSort]);
+
+  const updateSort = (sortKey) => {
+    selectFavoriteLocationFilterBy(sortKey);
+    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
   const sortedLocations = useMemo(
     () =>
@@ -95,6 +134,27 @@ export const Saved = ({
 
   return (
     <View style={s.background}>
+      <SortOrderModal
+        visible={sortModalVisible}
+        closeModal={() => setSortModalVisible(false)}
+        options={SAVED_SORT_OPTIONS}
+        selectedKey={selectedFavoriteLocationFilter}
+        onSelect={updateSort}
+      >
+        {!locationTrackingServicesEnabled && (
+          <View style={s.trackingNote}>
+            <Text style={[s.trackingNoteText, s.regular]}>
+              Location tracking must be enabled to sort by Near.
+            </Text>
+            <Text
+              style={[s.trackingNoteText, s.regular, s.link]}
+              onPress={() => Linking.openSettings()}
+            >
+              Go to phone settings to enable
+            </Text>
+          </View>
+        )}
+      </SortOrderModal>
       {!loggedIn ? (
         <NotLoggedIn
           text={`Please log in to start saving your favorite locations.`}
@@ -110,14 +170,7 @@ export const Saved = ({
                 keyExtractor={(item) => `saved-${item.location.id}`}
                 onScroll={handleScroll}
                 scrollEventThrottle={16}
-                ListHeaderComponent={
-                  <ButtonGroup
-                    onPress={selectFavoriteLocationFilterBy}
-                    selectedIndex={selectedFavoriteLocationFilter}
-                    buttons={["Near", "A-Z", "Added"]}
-                    containerStyle={{ marginBottom: 10 }}
-                  />
-                }
+                scrollsToTop={false}
                 contentContainerStyle={{
                   paddingTop: 10,
                   paddingBottom: insets.bottom,
@@ -159,6 +212,7 @@ export const Saved = ({
                     userId={userId}
                     allAges={item.location.all_ages}
                     paymentType={item.location.payment_type}
+                    faveCount={item.location.fave_count}
                   />
                 )}
               />
@@ -196,6 +250,23 @@ const getStyles = (theme) =>
       fontSize: 18,
       textAlign: "center",
       color: theme.text2,
+    },
+    regular: {
+      fontFamily: "Nunito",
+      fontWeight: "400",
+    },
+    trackingNote: {
+      marginTop: 15,
+      paddingHorizontal: 30,
+    },
+    trackingNoteText: {
+      textAlign: "center",
+      fontSize: 16,
+      marginBottom: 10,
+    },
+    link: {
+      textDecorationLine: "underline",
+      color: theme.blue4,
     },
   });
 

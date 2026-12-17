@@ -24,13 +24,14 @@ import {
   ActivityIndicator,
   ConfirmationModal,
   CustomIcon,
-  FavoriteLocation,
+  FaveCountPill,
   LocationActivity,
   LocationEvents,
   LoginRequiredModal,
   PbmButton,
   ReadMore,
   ScrollToTop,
+  SortOrderModal,
   Text,
   Toast,
   useToast,
@@ -95,7 +96,7 @@ Mapbox.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_PUBLIC);
 import { formatDateStr, yearsSince } from "../utils/dateUtils";
 
 const BASE_SORT_OPTIONS = [
-  { key: "alpha", label: "Alphabetical" },
+  { key: "alpha", label: "A-Z" },
   { key: "year_desc", label: "Year (Newest First)" },
   { key: "year_asc", label: "Year (Oldest First)" },
   { key: "lmx_count_asc", label: "Rarest First" },
@@ -886,12 +887,12 @@ const LocationDetails = (props) => {
                 {location.name}
               </Text>
             </View>
-            <View style={s.heartItem}>
-              <FavoriteLocation
-                locationId={location.id}
-                removeFavorite={(cb) => cb()}
-              />
-            </View>
+            <FaveCountPill
+              locationId={location.id}
+              faveCount={location.fave_count}
+              removeFavorite={(cb) => cb()}
+              style={s.faveCountPill}
+            />
           </View>
 
           <Text
@@ -1856,52 +1857,18 @@ const LocationDetails = (props) => {
           onPress={pickRandomMachine}
         />
       </ConfirmationModal>
-      <ConfirmationModal
+      <SortOrderModal
         visible={sortModalVisible}
         closeModal={() => setSortModalVisible(false)}
-        title="Change Sort Order"
-      >
-        {sortOptions.map((option, index) => {
-          const isSelected = option.key === sortOrder;
-          return (
-            <Pressable
-              key={option.key}
-              onPress={() => {
-                setSortOrder(option.key);
-                setSortModalVisible(false);
-                if (rememberMachineSortPreference) {
-                  dispatch(setLastMachineSortOrder(option.key));
-                }
-              }}
-              style={({ pressed }) => [
-                s.sortModalItem,
-                index === 0 && s.sortModalItemFirst,
-                isSelected && s.sortModalItemSelected,
-                pressed && s.sortModalItemPressed,
-              ]}
-            >
-              <Text
-                maxFontSizeMultiplier={1.3}
-                style={[
-                  s.sortModalItemText,
-                  s.medium,
-                  isSelected && s.sortModalItemTextSelected,
-                  isSelected && s.bold,
-                ]}
-              >
-                {option.label}
-              </Text>
-              {isSelected && (
-                <MaterialCommunityIcons
-                  name="check"
-                  size={18}
-                  color={theme.text2}
-                />
-              )}
-            </Pressable>
-          );
-        })}
-      </ConfirmationModal>
+        options={sortOptions}
+        selectedKey={sortOrder}
+        onSelect={(key) => {
+          setSortOrder(key);
+          if (rememberMachineSortPreference) {
+            dispatch(setLastMachineSortOrder(key));
+          }
+        }}
+      />
       <ScrollToTop visible={showScrollToTop} onPress={scrollToTop} />
       <Toast message={toastMessage} />
     </View>
@@ -1918,10 +1885,6 @@ const getStyles = (theme, deviceWidth) =>
       fontFamily: "Nunito",
       fontWeight: "400",
       fontStyle: "italic",
-    },
-    medium: {
-      fontFamily: "Nunito",
-      fontWeight: "500",
     },
     semiBold: {
       fontFamily: "Nunito",
@@ -2104,11 +2067,8 @@ const getStyles = (theme, deviceWidth) =>
       flex: 1,
       justifyContent: "center",
     },
-    heartItem: {
-      justifyContent: "center",
-      height: 34,
-      width: 34,
-      marginLeft: 5,
+    faveCountPill: {
+      marginLeft: 8,
       marginTop: -4,
     },
     lmxCountRow: {
@@ -2139,33 +2099,6 @@ const getStyles = (theme, deviceWidth) =>
     },
     sortIcon: {
       padding: 4,
-    },
-    sortModalItem: {
-      height: 48,
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.indigo4,
-      backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
-    },
-    sortModalItemFirst: {
-      borderTopWidth: 1,
-      borderTopColor: theme.indigo4,
-    },
-    sortModalItemSelected: {
-      backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
-    },
-    sortModalItemPressed: {
-      backgroundColor: theme.base3,
-    },
-    sortModalItemText: {
-      fontSize: 16,
-      color: theme.text,
-    },
-    sortModalItemTextSelected: {
-      color: theme.text2,
     },
     lmxCountText: {
       fontSize: 16,

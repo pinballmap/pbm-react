@@ -24,6 +24,8 @@ import {
   SET_SELECTED_OPERATOR,
   SET_SELECTED_LOCATION_TYPE,
   IC_ENABLED_UPDATED,
+  FAVORITE_LOCATION_ADDED,
+  FAVORITE_LOCATION_REMOVED,
 } from "../actions/types";
 
 import { todayStr } from "../utils/dateUtils";
@@ -75,6 +77,17 @@ export default (state = initialState, action) => {
         ...state,
         isFetchingLocation: false,
         location: {},
+      };
+    case FAVORITE_LOCATION_ADDED:
+    case FAVORITE_LOCATION_REMOVED:
+      if (
+        action.id !== state.location.id ||
+        typeof action.faveCount !== "number"
+      )
+        return state;
+      return {
+        ...state,
+        location: { ...state.location, fave_count: action.faveCount },
       };
     case LOCATION_DETAILS_CONFIRMED:
       if (action.id !== state.location.id) return state;

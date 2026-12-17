@@ -27,6 +27,7 @@ import {
   SET_VIEWER_COUNTRY,
 } from "../actions/types";
 import { getDeviceRegion } from "../utils/utilityFunctions";
+import { LOCATION_SORT_NEAR } from "../utils/constants";
 
 export const initialState = {
   isFetchingLocationTrackingEnabled: false,
@@ -40,7 +41,7 @@ export const initialState = {
   id: null,
   username: "",
   faveLocations: [],
-  selectedFavoriteLocationFilter: 0,
+  selectedFavoriteLocationFilter: LOCATION_SORT_NEAR,
   lifeListMachineIds: [],
   submittingMessage: false,
   confirmationMessage: "",
@@ -159,7 +160,7 @@ export default (state = initialState, action) => {
     case SELECT_FAVORITE_LOCATION_FILTER_BY:
       return {
         ...state,
-        selectedFavoriteLocationFilter: action.idx,
+        selectedFavoriteLocationFilter: action.sortKey,
       };
     case SUBMITTING_MESSAGE:
       return {

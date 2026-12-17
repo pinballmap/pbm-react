@@ -11,7 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { ThemeContext } from "../theme-context";
-import FavoriteLocation from "./FavoriteLocation";
+import FaveCountPill from "./FaveCountPill";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import {
   foreignCountryName,
@@ -63,6 +63,7 @@ const LocationBottomSheet = React.memo(
       lat,
       lon,
       payment_type,
+      fave_count,
     } = location;
     const cityState = state ? `${city}, ${state}` : city;
     const countryName = foreignCountryName(country, user.viewerCountry);
@@ -178,12 +179,12 @@ const LocationBottomSheet = React.memo(
                         }}
                       />
                     </Pressable>
-                    <View style={s.heartItem}>
-                      <FavoriteLocation
-                        locationId={id}
-                        removeFavorite={(cb) => cb()}
-                      />
-                    </View>
+                    <FaveCountPill
+                      locationId={id}
+                      faveCount={fave_count}
+                      removeFavorite={(cb) => cb()}
+                      style={s.faveCountPill}
+                    />
                   </View>
                   <View style={{ paddingHorizontal: 10, marginBottom: 10 }}>
                     <View style={{ flexDirection: "row", alignItems: "top" }}>
@@ -392,10 +393,8 @@ const getStyles = (theme) =>
       paddingBottom: 6,
       justifyContent: "center",
     },
-    heartItem: {
-      justifyContent: "center",
-      height: 34,
-      width: 34,
+    faveCountPill: {
+      marginLeft: 4,
       marginRight: 10,
     },
     locationName: {

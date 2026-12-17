@@ -13,7 +13,10 @@ import {
   LOCATION_MACHINE_REMOVED,
   MACHINE_ADDED_TO_LOCATION,
   SET_SELECTED_MAP_LOCATION,
+  FAVORITE_LOCATION_ADDED,
+  FAVORITE_LOCATION_REMOVED,
 } from "../actions/types";
+import { LOCATION_SORT_NEAR } from "../utils/constants";
 
 export const initialState = {
   isFetchingLocationTypes: false,
@@ -25,7 +28,7 @@ export const initialState = {
   listLocations: [],
   listPagy: null,
   listNeedsRefetch: false,
-  selectedLocationListFilter: 0,
+  selectedLocationListFilter: LOCATION_SORT_NEAR,
   selectedMapLocation: null,
   selectedMapLocationDetails: null,
 };
@@ -96,7 +99,7 @@ export default (state = initialState, action) => {
     case SELECT_LOCATION_LIST_FILTER_BY:
       return {
         ...state,
-        selectedLocationListFilter: action.idx,
+        selectedLocationListFilter: action.sortKey,
       };
     case LOCATION_MACHINE_REMOVED: {
       const { location_id } = action;
@@ -129,6 +132,20 @@ export default (state = initialState, action) => {
         return feature;
       });
       return { ...state, mapMarkers, listNeedsRefetch: true };
+    }
+    case FAVORITE_LOCATION_ADDED:
+    case FAVORITE_LOCATION_REMOVED: {
+      const { id, faveCount } = action;
+      if (typeof faveCount !== "number") return state;
+      const details = state.selectedMapLocationDetails;
+      return {
+        ...state,
+        listLocations: state.listLocations.map((loc) =>
+          loc.id === id ? { ...loc, fave_count: faveCount } : loc,
+        ),
+        selectedMapLocationDetails:
+          details?.id === id ? { ...details, fave_count: faveCount } : details,
+      };
     }
     case SET_SELECTED_MAP_LOCATION: {
       return {
