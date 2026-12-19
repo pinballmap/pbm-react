@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { connect } from "react-redux";
 import PropTypes from "prop-types";
 import { Pressable, StyleSheet } from "react-native";
@@ -8,14 +8,23 @@ import LoginRequiredModal from "./LoginRequiredModal";
 
 const FaveLocation = ({ onPress, style }) => {
   const removeAnimation = useRef(null);
+  const pendingRemove = useRef(null);
+  useEffect(() => {
+    removeAnimation.current?.reset();
+  }, []);
   const onRemovePress = () => {
+    pendingRemove.current = onPress;
     removeAnimation?.current.play();
+  };
+  const onAnimationFinish = () => {
+    pendingRemove.current?.();
+    pendingRemove.current = null;
   };
   return (
     <Pressable style={style} onPress={onRemovePress}>
       <LottieView
         ref={removeAnimation}
-        onAnimationFinish={onPress}
+        onAnimationFinish={onAnimationFinish}
         style={s.icon}
         loop={false}
         source={require("../assets/Heart-Break-Dark.json")}
@@ -24,11 +33,15 @@ const FaveLocation = ({ onPress, style }) => {
   );
 };
 
-const Location = ({ onPress, style, loggedIn }) => {
+const Location = ({ onPress, onAnimationFinish, style, loggedIn }) => {
   const addAnimation = useRef(null);
   const [loginModalVisible, setLoginModalVisible] = useState(false);
+  useEffect(() => {
+    addAnimation.current?.reset();
+  }, []);
   const onAddPress = () => {
     if (loggedIn) {
+      onPress().catch(() => addAnimation.current?.reset());
       return addAnimation?.current.play();
     }
     setLoginModalVisible(true);
@@ -42,7 +55,7 @@ const Location = ({ onPress, style, loggedIn }) => {
       <Pressable style={style} onPress={onAddPress}>
         <LottieView
           ref={addAnimation}
-          onAnimationFinish={onPress}
+          onAnimationFinish={onAnimationFinish}
           style={s.icon}
           loop={false}
           source={require("../assets/Heart-Pop-Dark.json")}
@@ -61,9 +74,16 @@ const FavoriteLocationHeart = ({
   style,
   removeFavorite,
 }) => {
-  if (loggedIn && isUserFave) {
+  const [addingId, setAddingId] = useState(null);
+
+  useEffect(() => {
+    setAddingId(null);
+  }, [locationId]);
+
+  if (loggedIn && isUserFave && addingId !== locationId) {
     return (
       <FaveLocation
+        key={locationId}
         onPress={() => removeFavorite(() => removeFavoriteLocation(locationId))}
         style={style}
       />
@@ -72,7 +92,15 @@ const FavoriteLocationHeart = ({
 
   return (
     <Location
-      onPress={() => addFavoriteLocation(locationId)}
+      key={locationId}
+      onPress={() => {
+        setAddingId(locationId);
+        return addFavoriteLocation(locationId).catch((err) => {
+          setAddingId(null);
+          throw err;
+        });
+      }}
+      onAnimationFinish={() => setAddingId(null)}
       style={style}
       loggedIn={loggedIn}
     />
