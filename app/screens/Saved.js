@@ -13,7 +13,11 @@ import {
   Text,
 } from "../components";
 import { getDistance, getDistanceWithUnit } from "../utils/utilityFunctions";
-import { LOCATION_SORT_NEAR, LOCATION_SORT_OPTIONS } from "../utils/constants";
+import {
+  LOCATION_SORT_NEAR,
+  LOCATION_SORT_OPTIONS,
+  resolveLocationSort,
+} from "../utils/constants";
 import {
   selectFavoriteLocationFilterBy,
   fetchLifeListMachineIds,
@@ -23,6 +27,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const RECENTLY_SAVED_SORT = {
   key: "recently_saved",
   label: "Recently Saved by You",
+  summary: "by recently saved",
 };
 const SAVED_SORT_OPTIONS = [...LOCATION_SORT_OPTIONS, RECENTLY_SAVED_SORT];
 
@@ -90,6 +95,13 @@ export const Saved = ({
     locationTrackingServicesEnabled,
   } = user;
   const canSort = loggedIn && faveLocations.length > 1;
+  const sortKey = resolveLocationSort(
+    selectedFavoriteLocationFilter,
+    locationTrackingServicesEnabled,
+  );
+  const sortSummary = SAVED_SORT_OPTIONS.find(
+    (option) => option.key === sortKey,
+  )?.summary;
 
   useEffect(() => {
     navigation.setOptions({
@@ -105,9 +117,8 @@ export const Saved = ({
   };
 
   const sortedLocations = useMemo(
-    () =>
-      sortLocations(faveLocations, selectedFavoriteLocationFilter, lat, lon),
-    [faveLocations, selectedFavoriteLocationFilter],
+    () => sortLocations(faveLocations, sortKey, lat, lon),
+    [faveLocations, sortKey],
   );
   const lifeListMachineIdSet = useMemo(
     () => new Set(lifeListMachineIds),
@@ -138,7 +149,7 @@ export const Saved = ({
         visible={sortModalVisible}
         closeModal={() => setSortModalVisible(false)}
         options={SAVED_SORT_OPTIONS}
-        selectedKey={selectedFavoriteLocationFilter}
+        selectedKey={sortKey}
         onSelect={updateSort}
       >
         {!locationTrackingServicesEnabled && (
@@ -171,6 +182,19 @@ export const Saved = ({
                 onScroll={handleScroll}
                 scrollEventThrottle={16}
                 scrollsToTop={false}
+                ListHeaderComponent={
+                  canSort && !!sortSummary ? (
+                    <Text style={[s.sortSummaryText, s.regular]}>
+                      {"Results sorted "}
+                      <Text
+                        style={[s.regular, s.link]}
+                        onPress={() => setSortModalVisible(true)}
+                      >
+                        {sortSummary}
+                      </Text>
+                    </Text>
+                  ) : null
+                }
                 contentContainerStyle={{
                   paddingTop: 10,
                   paddingBottom: insets.bottom,
@@ -267,6 +291,12 @@ const getStyles = (theme) =>
     link: {
       textDecorationLine: "underline",
       color: theme.blue4,
+    },
+    sortSummaryText: {
+      textAlign: "center",
+      fontSize: 15,
+      paddingHorizontal: 20,
+      marginBottom: 10,
     },
   });
 

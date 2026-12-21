@@ -14,7 +14,7 @@ import {
   Text,
 } from "../components";
 import { getDistanceWithUnit } from "../utils/utilityFunctions";
-import { LOCATION_SORT_OPTIONS } from "../utils/constants";
+import { LOCATION_SORT_OPTIONS, resolveLocationSort } from "../utils/constants";
 import {
   selectLocationListFilterBy,
   getListLocations,
@@ -46,6 +46,7 @@ const LocationList = ({
   const flatListRef = useRef(null);
   const needsRefetchRef = useRef(true);
   const listNeedsRefetchRef = useRef(false);
+  const fetchedSortKeyRef = useRef(null);
 
   const {
     listLocations,
@@ -64,8 +65,19 @@ const LocationList = ({
     lifeListMachineIds,
   } = user;
   const { swLat, swLon, neLat, neLon } = query;
-  const sortKey = locations.selectedLocationListFilter;
+  const sortKey = resolveLocationSort(
+    locations.selectedLocationListFilter,
+    locationTrackingServicesEnabled,
+  );
+  const sortSummary = LOCATION_SORT_OPTIONS.find(
+    (option) => option.key === sortKey,
+  )?.summary;
   const bounds = { swLat, swLon, neLat, neLon };
+
+  const fetchList = (newPage, key = sortKey) => {
+    fetchedSortKeyRef.current = key;
+    getListLocations(bounds, newPage, key);
+  };
   const lifeListMachineIdSet = useMemo(
     () => new Set(lifeListMachineIds),
     [lifeListMachineIds],
@@ -95,24 +107,28 @@ const LocationList = ({
   // Fetch on mount and when bounds change. Skip the fetch when merely returning
   // from a child screen (e.g. LocationDetails) so the user's page and scroll
   // position are preserved, unless machines were added/removed (listNeedsRefetch).
-  // sortKey is intentionally excluded: sort changes always call getListLocations
-  // directly via updateSort.
+  // sortKey is intentionally excluded: sort changes are handled by the effect
+  // below.
   useEffect(() => {
     needsRefetchRef.current = true;
     return navigation.addListener("focus", () => {
       if (!needsRefetchRef.current && !listNeedsRefetchRef.current) return;
       needsRefetchRef.current = false;
       setPage(1);
-      getListLocations(bounds, 1, sortKey);
+      fetchList(1);
     });
   }, [navigation, swLat, swLon, neLat, neLon]); // eslint-disable-line
 
-  const updateSort = (newSortKey) => {
-    if (newSortKey === sortKey) return;
-    selectLocationListFilterBy(newSortKey);
+  useEffect(() => {
+    if (!fetchedSortKeyRef.current || fetchedSortKeyRef.current === sortKey)
+      return;
     setPage(1);
     flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-    getListLocations(bounds, 1, newSortKey);
+    fetchList(1);
+  }, [sortKey]); // eslint-disable-line
+
+  const updateSort = (newSortKey) => {
+    selectLocationListFilterBy(newSortKey);
   };
 
   const handleScroll = (event) => {
@@ -127,18 +143,19 @@ const LocationList = ({
   const goToPage = (newPage) => {
     setPage(newPage);
     flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-    getListLocations(bounds, newPage, sortKey);
+    fetchList(newPage);
   };
 
   const onMachineFilterChange = () => {
     setPage(1);
-    getListLocations(bounds, 1, sortKey);
+    fetchList(1);
     reloadMapMarkers();
   };
 
   const displayLocations = listLocations;
 
   const showPagination = listPagy && listPagy.pages > 1;
+  const showSortSummary = !!sortSummary && listLocations.length > 1;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.base1 }}>
@@ -174,9 +191,22 @@ const LocationList = ({
           scrollsToTop={false}
           ListHeaderComponent={
             <>
-              {!!filterSummary && (
+              {(!!filterSummary || showSortSummary) && (
                 <Text style={[s.filterSummaryText, s.regular]}>
-                  Showing locations with {filterSummary}
+                  {filterSummary
+                    ? `Showing locations with ${filterSummary}`
+                    : "Results"}
+                  {showSortSummary && (
+                    <>
+                      {filterSummary ? ", sorted " : " sorted "}
+                      <Text
+                        style={[s.regular, s.link]}
+                        onPress={() => setSortModalVisible(true)}
+                      >
+                        {sortSummary}
+                      </Text>
+                    </>
+                  )}
                 </Text>
               )}
               {!!machineSummaryParams && (
@@ -286,11 +316,12 @@ const getStyles = (theme) =>
       textAlign: "center",
       fontSize: 15,
       paddingHorizontal: 20,
-      marginBottom: 10,
+      marginBottom: 5,
     },
     machineSummary: {
       borderRadius: 15,
       marginHorizontal: 15,
+      marginTop: 5,
       marginBottom: 20,
       paddingVertical: 15,
       backgroundColor: theme.theme == "dark" ? theme.base2 : theme.base3,
