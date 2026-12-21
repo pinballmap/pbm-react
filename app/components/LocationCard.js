@@ -252,8 +252,8 @@ const getStyles = (theme) =>
     },
     faveCountPill: {
       alignSelf: "flex-start",
-      marginRight: 10,
-      marginTop: 4,
+      marginRight: 6,
+      marginTop: 6,
     },
     locationName: {
       fontSize: 22,
@@ -277,6 +277,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.base2,
     },
     metaIcon: {
+      marginTop: 1,
       paddingTop: 0,
       fontSize: 18,
       color: theme.indigo4,

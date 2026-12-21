@@ -349,7 +349,7 @@ const getStyles = (theme) =>
     },
     row: {
       fontSize: 14,
-      marginBottom: 6,
+      marginBottom: 10,
     },
     link: {
       textDecorationLine: "underline",

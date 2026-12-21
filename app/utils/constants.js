@@ -71,9 +71,18 @@ export const PAYMENT_TYPE_OPTIONS = [
 
 export const LOCATION_SORT_NEAR = "near";
 export const LOCATION_SORT_OPTIONS = [
-  { key: LOCATION_SORT_NEAR, label: "Near" },
-  { key: "alpha", label: "A-Z" },
-  { key: "machine_count", label: "# of Machines" },
-  { key: "fave_count", label: "Most Saved" },
-  { key: "updated", label: "Last Updated" },
+  { key: LOCATION_SORT_NEAR, label: "Near", summary: "by proximity" },
+  { key: "alpha", label: "A-Z", summary: "alphabetically" },
+  { key: "machine_count", label: "# of Machines", summary: "by most machines" },
+  { key: "fave_count", label: "Most Saved", summary: "by most saved" },
+  {
+    key: "updated",
+    label: "Last Updated",
+    summary: "by most recently updated",
+  },
 ];
+
+export const resolveLocationSort = (sortKey, locationTrackingEnabled) =>
+  sortKey === LOCATION_SORT_NEAR && !locationTrackingEnabled
+    ? "alpha"
+    : sortKey;

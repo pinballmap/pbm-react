@@ -2069,7 +2069,7 @@ const getStyles = (theme, deviceWidth) =>
     },
     faveCountPill: {
       marginLeft: 8,
-      marginTop: -4,
+      marginTop: -2,
     },
     lmxCountRow: {
       flexDirection: "row",
@@ -2102,7 +2102,7 @@ const getStyles = (theme, deviceWidth) =>
     },
     lmxCountText: {
       fontSize: 16,
-      color: theme.text,
+      color: theme.text2,
     },
     randomMachineIcon: {
       justifyContent: "center",

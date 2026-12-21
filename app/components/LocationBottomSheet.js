@@ -394,6 +394,7 @@ const getStyles = (theme) =>
       justifyContent: "center",
     },
     faveCountPill: {
+      marginTop: 2,
       marginLeft: 4,
       marginRight: 10,
     },

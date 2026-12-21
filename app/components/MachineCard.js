@@ -20,7 +20,7 @@ const Title = ({ machine }) => {
     <Text style={s.fontSize20}>
       <Text style={[s.machineName, s.extraBold]}>{machine.name}</Text>
       {machine.year ? (
-        <Text style={[s.fontSize20, s.pink1, s.medium]}>{` (${
+        <Text style={[s.fontSize20, s.manufacturer, s.medium]}>{` (${
           machine.manufacturer && machine.manufacturer + ", "
         }${machine.year})`}</Text>
       ) : null}
@@ -128,8 +128,8 @@ const getStyles = (theme) =>
     fontSize20: {
       fontSize: 20,
     },
-    pink1: {
-      color: theme.theme === "dark" ? theme.pink1 : theme.text3,
+    manufacturer: {
+      color: theme.theme === "dark" ? theme.purpleLight : theme.text3,
     },
     updated: {
       fontSize: 14,

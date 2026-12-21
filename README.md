@@ -14,6 +14,13 @@ If you want to contribute to the development of the Pinball Map React Native app
 
 Release dates are approximate, given that review times vary between the App Store and Play Store.
 
+### 5.5.3
+
+December 22, 2026
+
+- Show a count of how many users have Saved a location (indicator of popularity).
+- Bug fix: fixed an issue stemming from Saving a location then quickly pressing another location's marker.
+
 ### 5.5.2
 
 December 10, 2026
