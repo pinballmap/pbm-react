@@ -335,24 +335,13 @@ function SuggestLocation({ navigation, location, ...props }) {
                   ]}
                 >
                   {missingRequired ? (
-                    <Text
-                      style={[
-                        { color: theme.purpleLight },
-                        s.pageTitleText,
-                        s.italic,
-                      ]}
-                    >
+                    <Text style={[s.pageTitleText, s.italic, s.error]}>
                       Please fill in required fields
                     </Text>
                   ) : (
-                    <Text
-                      style={[
-                        s.pageTitleText,
-                        !missingRecommended && s.pageTitleTextNeutral,
-                      ]}
-                    >
+                    <Text style={[s.pageTitleText, s.italic, s.recommended]}>
                       {missingRecommended
-                        ? "Please fill in missing fields if known"
+                        ? "Please fill in missing fields, if known"
                         : "Please review your submission"}
                     </Text>
                   )}
@@ -493,7 +482,7 @@ function SuggestLocation({ navigation, location, ...props }) {
                     style={{
                       paddingHorizontal: 15,
                       paddingVertical: 10,
-                      color: theme.purpleLight,
+                      color: theme.purple2,
                     }}
                   >
                     {`Unsure what "model" the machine is (e.g., Pro, Premium, LE, etc.)? The safest assumption is Pro (the baseline model).`}
@@ -868,13 +857,9 @@ const getStyles = (theme, deviceWidth) =>
     pageTitleText: {
       textAlign: "center",
       fontSize: 18,
-      color: theme.pink1,
     },
     pageTitleNeutral: {
       backgroundColor: theme.base3,
-    },
-    pageTitleTextNeutral: {
-      color: theme.text2,
     },
     textInput: {
       backgroundColor: theme.white,
@@ -905,7 +890,7 @@ const getStyles = (theme, deviceWidth) =>
       color: theme.red2,
     },
     recommended: {
-      color: theme.purpleLight,
+      color: theme.purple2,
     },
     plusButton: {
       color: theme.red2,
