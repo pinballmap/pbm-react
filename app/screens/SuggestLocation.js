@@ -39,6 +39,11 @@ import {
 import { getData } from "../config/request";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GooglePlacesAutocomplete } from "react-native-google-places-autocomplete";
+import {
+  cityFrom,
+  movedFromPickedPlace,
+  streetFrom,
+} from "../utils/googleAddress";
 import { registerCallback } from "../utils/navigationCallbacks";
 import {
   ALL_AGES_NO,
@@ -70,7 +75,11 @@ function SuggestLocation({ navigation, location, ...props }) {
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
   const [zip, setZip] = useState("");
-  const [placeId, setPlaceId] = useState("");
+  const [pickedPlace, setPickedPlace] = useState(null);
+  const placeId =
+    pickedPlace && !movedFromPickedPlace(pickedPlace, street, city)
+      ? pickedPlace.placeId
+      : "";
   const [phone, setPhone] = useState("");
   const [website, setWebsite] = useState("");
   const [description, setDescription] = useState("");
@@ -195,7 +204,6 @@ function SuggestLocation({ navigation, location, ...props }) {
   const setLocation = (details) => {
     setWebsite(details.website);
     setLocationName(details.name);
-    setPlaceId(details.place_id);
     autoCompleteRef.current.setAddressText(details.name);
     const countryList = [
       "AT",
@@ -228,13 +236,23 @@ function SuggestLocation({ navigation, location, ...props }) {
       });
     });
 
-    setCity(componentsMapLong["postal_town"] || componentsMapLong["locality"]);
-    setZip(componentsMapLong["postal_code"]);
+    const streetNumber = componentsMapLong["street_number"];
+    const newStreet = streetFrom(details.formatted_address, streetNumber);
+    const newCity = cityFrom(componentsMapLong, componentsMapShort["country"]);
+    setStreet(newStreet);
+    setCity(newCity);
+    setPickedPlace({
+      placeId: details.place_id,
+      street: newStreet,
+      city: newCity,
+      streetNumber,
+    });
+    setZip(componentsMapLong["postal_code"] || "");
 
     if (countryList.includes(componentsMapShort["country"])) {
       setState(null);
     } else {
-      setState(componentsMapShort["administrative_area_level_1"]);
+      setState(componentsMapShort["administrative_area_level_1"] || "");
     }
 
     setCountryCode(componentsMapShort["country"]);
@@ -251,8 +269,6 @@ function SuggestLocation({ navigation, location, ...props }) {
     ) {
       setPhone(details.international_phone_number);
     }
-
-    setStreet(details.formatted_address.split(",")[0]);
   };
 
   const missingRequired =
