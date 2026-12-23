@@ -51,6 +51,7 @@ const Stats = ({ navigation }) => {
   });
   const [topMachines, setTopMachines] = useState([]);
   const [topLocations, setTopLocations] = useState([]);
+  const [mostSaved, setMostSaved] = useState([]);
   const [topCities, setTopCities] = useState([]);
   const [topCitiesByMachine, setTopCitiesByMachine] = useState([]);
   const [topUsers, setTopUsers] = useState([]);
@@ -65,6 +66,7 @@ const Stats = ({ navigation }) => {
       getData("/user_submissions/total_user_submission_count_week.json"),
       getData("/location_machine_xrefs/top_n_machines.json"),
       getData("/locations/top_locations.json"),
+      getData("/locations/most_saved.json"),
       getData("/locations/top_cities.json"),
       getData("/locations/top_cities_by_machine.json"),
       getData("/user_submissions/top_users.json"),
@@ -76,6 +78,7 @@ const Stats = ({ navigation }) => {
         submissionCountWeek,
         machines,
         locations,
+        savedLocations,
         cities,
         citiesByMachine,
         users,
@@ -94,6 +97,7 @@ const Stats = ({ navigation }) => {
 
         if (machines?.machines) setTopMachines(machines.machines);
         if (Array.isArray(locations)) setTopLocations(locations);
+        if (Array.isArray(savedLocations)) setMostSaved(savedLocations);
         if (Array.isArray(cities)) setTopCities(cities);
         if (Array.isArray(citiesByMachine))
           setTopCitiesByMachine(citiesByMachine);
@@ -181,6 +185,30 @@ const Stats = ({ navigation }) => {
               </View>
               <Text style={[s.rowCount, s.semiBold]}>
                 {formatNumWithCommas(location.machine_count)}
+              </Text>
+            </Pressable>
+          ))}
+
+          <Text style={[s.category, s.bold]}>Top 25 Most Saved</Text>
+          {mostSaved.map((location, index, arr) => (
+            <Pressable
+              key={index}
+              style={[s.row, index === arr.length - 1 && s.rowLast]}
+              onPress={() =>
+                navigation.navigate("LocationDetails", { id: location.id })
+              }
+            >
+              <Text style={[s.rank, s.semiBold]}>{index + 1}.</Text>
+              <View style={s.rowMain}>
+                <Text style={[s.rowName, s.semiBold, s.underline]}>
+                  {location.name}
+                </Text>
+                <Text style={s.rowSub}>
+                  {cityDisplay(location.city, location.state, location.country)}
+                </Text>
+              </View>
+              <Text style={[s.rowCount, s.semiBold]}>
+                {formatNumWithCommas(location.fave_count)}
               </Text>
             </Pressable>
           ))}
