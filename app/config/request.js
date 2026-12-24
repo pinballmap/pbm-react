@@ -172,14 +172,22 @@ export const deleteData = (uri, body) => {
     .then(async (response) => {
       if (response.status === 403) handleAccountDisabled();
 
+      let data;
       try {
-        const data = await response.json();
-        if (response.ok) return data;
+        data = await response.json();
       } catch (e) {
         throw "Something went wrong.";
       }
+
+      if (data?.errors) throw data.errors;
+      if (data?.error) throw data.error;
+      if (!response.ok) throw "Something went wrong.";
+
+      return data;
     })
-    .catch((err) => Promise.reject(err));
+    .catch((err) =>
+      Promise.reject(err instanceof Error ? err.message : String(err)),
+    );
 };
 
 export const getCurrentLocation = async () => {

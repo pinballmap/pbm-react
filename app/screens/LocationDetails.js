@@ -458,7 +458,10 @@ const LocationDetails = (props) => {
   const goToPhotoOffset = (offset) => {
     const pics = picturesRef.current;
     const newIndex = photoIndexRef.current + offset;
-    if (!pics || newIndex < 0 || newIndex >= pics.length) return;
+    if (!pics || newIndex < 0 || newIndex >= pics.length) {
+      swipeX.value = 0;
+      return;
+    }
     loadPhoto(newIndex, pics);
   };
 
@@ -696,16 +699,25 @@ const LocationDetails = (props) => {
     setDeletingPicture(true);
     dispatch(deleteLocationPicture(lpxId))
       .then(() => {
-        const newPictures = pictures.filter((p) => p.id !== lpxId);
+        const currentPictures = picturesRef.current;
+        if (!currentPictures?.some((p) => p.id === lpxId)) return;
+        const viewedIndex = photoIndexRef.current;
+        const viewedId = currentPictures[viewedIndex]?.id;
+        const newPictures = currentPictures.filter((p) => p.id !== lpxId);
         setPictures(newPictures);
         if (newPictures.length === 0) {
           setPhotoModalVisible(false);
+        } else if (viewedId === lpxId) {
+          loadPhoto(Math.min(viewedIndex, newPictures.length - 1), newPictures);
         } else {
-          const newIndex = Math.min(photoIndex, newPictures.length - 1);
-          loadPhoto(newIndex, newPictures);
+          const newIndex = newPictures.findIndex((p) => p.id === viewedId);
+          photoIndexRef.current = newIndex;
+          photoIndexSV.value = newIndex;
+          photoCountSV.value = newPictures.length;
+          setPhotoIndex(newIndex);
         }
       })
-      .catch(() => Alert.alert("Delete failed. Please try again."))
+      .catch((err) => Alert.alert("Delete failed", String(err)))
       .finally(() => setDeletingPicture(false));
   };
 

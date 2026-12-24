@@ -26,6 +26,7 @@ import {
   LMX_MUTATED,
 } from "./types";
 
+import { Alert } from "react-native";
 import * as ImageManipulator from "expo-image-manipulator";
 import {
   getData,
@@ -36,6 +37,8 @@ import {
 } from "../config/request";
 import { coordsToBounds } from "../utils/utilityFunctions";
 import { triggerUpdateBounds } from "./locations_actions";
+
+const alertDeleteFailed = (err) => Alert.alert("Delete failed", err);
 
 export const fetchLocation = (id, userId) => (dispatch) => {
   dispatch({ type: FETCHING_LOCATION });
@@ -187,17 +190,12 @@ export const removeMachineFromLocation =
       user_token: authentication_token,
     };
     return deleteData(`/location_machine_xrefs/${lmx}.json`, body)
-      .then(
-        () => {
-          dispatch(
-            locationMachineRemoved(lmx, machine_id, location_id, username),
-          );
-          dispatch(fetchLocationMetadata(location_id));
-        },
-        (err) => {
-          throw err;
-        },
-      )
+      .then(() => {
+        dispatch(
+          locationMachineRemoved(lmx, machine_id, location_id, username),
+        );
+        dispatch(fetchLocationMetadata(location_id));
+      }, alertDeleteFailed)
       .catch((err) => console.log(err));
   };
 
@@ -466,7 +464,7 @@ export const deleteCondition = (conditionId, user) => (dispatch, getState) => {
     .then(() => {
       dispatch({ type: LMX_MUTATED });
       dispatch(fetchLmx(lmxId, userId));
-    })
+    }, alertDeleteFailed)
     .catch((err) => console.log(err));
 };
 
@@ -498,7 +496,7 @@ export const deleteScore = (scoreId, user) => (dispatch, getState) => {
     .then(() => {
       dispatch({ type: LMX_MUTATED });
       dispatch(fetchLmx(lmxId, userId));
-    })
+    }, alertDeleteFailed)
     .catch((err) => console.log(err));
 };
 
