@@ -91,6 +91,7 @@ function SuggestLocation({ navigation, location, ...props }) {
   const [countryName, setCountryName] = useState("United States");
   const [countryCode, setCountryCode] = useState("US");
   const [locationAlreadyExists, setLocationAlreadyExists] = useState(false);
+  const [isCheckingLocation, setIsCheckingLocation] = useState(false);
   const { theme } = useContext(ThemeContext);
   const { width: deviceWidth } = useWindowDimensions();
   const s = getStyles(theme, deviceWidth);
@@ -284,12 +285,14 @@ function SuggestLocation({ navigation, location, ...props }) {
     // resolve to a location via autocomplete selection
     setLocationName(autoCompleteRef.current.getAddressText());
     if (placeId) {
+      setIsCheckingLocation(true);
       try {
         const data = await getData(`/locations.json?place_id=${placeId}`);
         setLocationAlreadyExists(!!data?.locations);
       } catch {
         setLocationAlreadyExists(false);
       }
+      setIsCheckingLocation(false);
     } else {
       setLocationAlreadyExists(false);
     }
@@ -346,6 +349,13 @@ function SuggestLocation({ navigation, location, ...props }) {
                     </Text>
                   )}
                 </View>
+                {locationAlreadyExists && (
+                  <View style={s.warningContainer}>
+                    <Text style={s.warningText}>
+                      {`This location seems to already be on the map. Did you search first? Are you sure you want to submit it?`}
+                    </Text>
+                  </View>
+                )}
                 <View style={s.previewContainer}>
                   <Text style={[s.previewTitle, s.bold]}>Location Name</Text>
                   {locationName?.length === 0 ? (
@@ -488,13 +498,6 @@ function SuggestLocation({ navigation, location, ...props }) {
                     {`Unsure what "model" the machine is (e.g., Pro, Premium, LE, etc.)? The safest assumption is Pro (the baseline model).`}
                   </Text>
                 </View>
-                {locationAlreadyExists && (
-                  <View style={s.warningContainer}>
-                    <Text style={s.warningText}>
-                      {`This location seems to already be on the map. Did you search first? Are you sure you want to submit it?`}
-                    </Text>
-                  </View>
-                )}
                 {!!suggestLocationError && (
                   <View style={s.warningContainer}>
                     <Text style={s.warningText}>
@@ -721,7 +724,7 @@ function SuggestLocation({ navigation, location, ...props }) {
             <Text style={[s.title, s.bold]}>All Ages?</Text>
             <OptionPickerButton
               title="All Ages?"
-              description="Choose 'None Selected' if you're not sure. Note that 'None Selected' will count as no, not all ages."
+              description="Are kids allowed? If so, choose Yes. Choose 'None Selected' if you're not sure. Note that 'None Selected' will count as no, not all ages."
               options={ALL_AGES_OPTIONS}
               selectedValue={allAges}
               onSelect={setAllAges}
@@ -780,8 +783,17 @@ function SuggestLocation({ navigation, location, ...props }) {
               </View>
             ) : null}
             <PbmButton
-              title={"Review Submission"}
+              title={isCheckingLocation ? "Checking..." : "Review Submission"}
               onPress={reviewSubmission}
+              leftIcon={
+                isCheckingLocation ? (
+                  <ActivityIndicator
+                    color={theme.pink1}
+                    style={{ marginRight: 8 }}
+                  />
+                ) : null
+              }
+              disabled={isCheckingLocation}
               margin={{ marginVertical: 30, marginHorizontal: 30 }}
             />
           </KeyboardAwareScrollView>
