@@ -1781,6 +1781,7 @@ const LocationDetails = (props) => {
                       <WarningButton
                         title="Cancel"
                         onPress={() => setDeleteConfirmVisible(false)}
+                        disabled={deletingPicture}
                         margin={{
                           marginHorizontal: 6,
                           marginVertical: 0,
