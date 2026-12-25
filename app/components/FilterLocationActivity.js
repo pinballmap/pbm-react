@@ -68,6 +68,7 @@ const FilterLocationActivity = ({
             <Pressable
               style={[
                 s.container,
+                s.containerFirst,
                 pendingActivities.find((activity) => activity === "new_lmx")
                   ? s.containerSelected
                   : s.containerNotSelected,
@@ -295,12 +296,18 @@ const getStyles = (theme, deviceWidth) =>
       alignItems: "center",
       height: deviceWidth < 325 ? 45 : 55,
       paddingHorizontal: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.indigo4,
+    },
+    containerFirst: {
+      borderTopWidth: 1,
+      borderTopColor: theme.indigo4,
     },
     containerNotSelected: {
-      backgroundColor: theme.base1,
+      backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
     },
     containerSelected: {
-      backgroundColor: theme.base3,
+      backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
     },
     shadow: {
       textShadowColor:
@@ -337,7 +344,7 @@ const getStyles = (theme, deviceWidth) =>
 FilterLocationActivity.propTypes = {
   query: PropTypes.object,
   user: PropTypes.object,
-  setSelectedActivityFilter: PropTypes.func,
+  setSelectedLocationActivitiesFilter: PropTypes.func,
 };
 
 const mapStateToProps = ({ query, user }) => ({ query, user });
