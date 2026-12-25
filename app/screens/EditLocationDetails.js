@@ -289,7 +289,7 @@ function EditLocationDetails({ navigation, ...props }) {
             <Text style={[s.title, s.bold]}>All Ages?</Text>
             <OptionPickerButton
               title="All Ages?"
-              description="Choose 'None Selected' if you're not sure. Note that 'None Selected' will count as no, not all ages."
+              description="Are kids allowed? If so, choose 'Yes'. Choose 'None Selected' if you're not sure. Note that 'None Selected' will count as no, not all ages."
               options={ALL_AGES_OPTIONS}
               selectedValue={allAges}
               onSelect={setAllAges}

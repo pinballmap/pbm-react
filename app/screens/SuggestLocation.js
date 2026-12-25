@@ -556,7 +556,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               <Text
                 style={[s.text, s.bold, s.pinkText]}
               >{`NEW locations`}</Text>
-              {`.`}
+              {` (check first).`}
             </Text>
             <Text style={[{ marginTop: 10 }, s.text]}>
               <Text style={[s.text, s.bold]}>{`Do not`}</Text>
@@ -564,7 +564,7 @@ function SuggestLocation({ navigation, location, ...props }) {
             </Text>
             <Text style={[{ marginTop: 10 }, s.text]}>
               <Text style={[s.text, s.bold]}>{`Do not`}</Text>
-              {` submit same location `}
+              {` submit the same location `}
               <Text
                 style={[s.text, s.bold, s.pinkText]}
               >{`multiple times`}</Text>
@@ -726,7 +726,7 @@ function SuggestLocation({ navigation, location, ...props }) {
             <Text style={[s.title, s.bold]}>All Ages?</Text>
             <OptionPickerButton
               title="All Ages?"
-              description="Are kids allowed? If so, choose Yes. Choose 'None Selected' if you're not sure. Note that 'None Selected' will count as no, not all ages."
+              description="Are kids allowed? If so, choose 'Yes'. Choose 'None Selected' if you're not sure. Note that 'None Selected' will count as no, not all ages."
               options={ALL_AGES_OPTIONS}
               selectedValue={allAges}
               onSelect={setAllAges}

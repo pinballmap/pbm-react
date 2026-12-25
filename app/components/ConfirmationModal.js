@@ -81,7 +81,7 @@ const getStyles = (theme) =>
       backgroundColor: theme.theme == "dark" ? theme.white : theme.base4,
       borderTopLeftRadius: 15,
       borderTopRightRadius: 15,
-      marginBottom: 15,
+      marginBottom: 10,
       paddingVertical: 8,
       justifyContent: "center",
       paddingHorizontal: 45,
