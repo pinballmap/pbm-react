@@ -13,6 +13,7 @@ import {
   MACHINE_ADDED_TO_LOCATION_FAILURE,
   UPDATING_LOCATION_DETAILS,
   LOCATION_DETAILS_UPDATED,
+  FAILED_LOCATION_DETAILS_UPDATE,
   MACHINE_LIFE_LIST_STATUS_UPDATED,
   ADD_MACHINE_TO_LIST,
   REMOVE_MACHINE_FROM_LIST,
@@ -76,7 +77,8 @@ export default (state = initialState, action) => {
       return {
         ...state,
         isFetchingLocation: false,
-        location: {},
+        location:
+          String(state.location.id) === String(action.id) ? state.location : {},
       };
     case FAVORITE_LOCATION_ADDED:
     case FAVORITE_LOCATION_REMOVED:
@@ -198,6 +200,11 @@ export default (state = initialState, action) => {
       return {
         ...state,
         updatingLocationDetails: true,
+      };
+    case FAILED_LOCATION_DETAILS_UPDATE:
+      return {
+        ...state,
+        updatingLocationDetails: false,
       };
     case LOCATION_DETAILS_UPDATED: {
       const {

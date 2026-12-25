@@ -35,10 +35,11 @@ import {
   putData,
   deleteData,
 } from "../config/request";
+import { alertWriteFailed } from "../utils/alertWriteFailed";
 import { coordsToBounds } from "../utils/utilityFunctions";
 import { triggerUpdateBounds } from "./locations_actions";
 
-const alertDeleteFailed = (err) => Alert.alert("Delete failed", err);
+const alertDeleteFailed = (err) => alertWriteFailed("Delete failed", err);
 
 export const fetchLocation = (id, userId) => (dispatch) => {
   dispatch({ type: FETCHING_LOCATION });
@@ -46,7 +47,7 @@ export const fetchLocation = (id, userId) => (dispatch) => {
   const userIdParam = userId ? `&user_id=${userId}` : "";
   return getData(`/locations/${id}.json?no_details=1${userIdParam}`)
     .then((data) => dispatch(getLocationSuccess(data)))
-    .catch(() => dispatch({ type: FETCHING_LOCATION_FAILURE }));
+    .catch(() => dispatch({ type: FETCHING_LOCATION_FAILURE, id }));
 };
 
 export const fetchUserHighScore = (userId) => (dispatch, getState) => {
@@ -97,7 +98,7 @@ export const confirmLocationIsUpToDate = (body, id, username) => (dispatch) => {
         throw err;
       },
     )
-    .catch((err) => console.log(err));
+    .catch((err) => alertWriteFailed("Couldn't confirm location", err));
 };
 
 const locationDetailsConfirmed = (username, id) => {
@@ -131,8 +132,12 @@ export const addMachineCondition = (condition, lmx) => (dispatch, getState) => {
     .then(() => {
       dispatch({ type: LMX_MUTATED });
       dispatch(fetchLmx(lmx, userId));
+      return true;
     })
-    .catch((err) => console.log(err));
+    .catch((err) => {
+      alertWriteFailed("Couldn't add comment", err);
+      return false;
+    });
 };
 
 export const addMachineScore = (score, lmx) => (dispatch, getState) => {
@@ -148,8 +153,12 @@ export const addMachineScore = (score, lmx) => (dispatch, getState) => {
     .then(() => {
       dispatch({ type: LMX_MUTATED });
       dispatch(fetchLmx(lmx, userId));
+      return true;
     })
-    .catch((err) => console.log(err));
+    .catch((err) => {
+      alertWriteFailed("Couldn't add score", err);
+      return false;
+    });
 };
 
 export const addStandaloneScore =
@@ -178,7 +187,7 @@ export const updateIcEnabled = (id, ic_enabled) => (dispatch, getState) => {
       dispatch({ type: LMX_MUTATED });
       dispatch(fetchLmx(id, userId));
     })
-    .catch((err) => console.log(err));
+    .catch((err) => alertWriteFailed("Couldn't update Insider Connected", err));
 };
 
 export const removeMachineFromLocation =
@@ -242,12 +251,21 @@ export const addMachineToLocation =
           throw err;
         },
       )
-      .catch((err) => dispatch(addMachineToLocationFailure(err)));
+      .catch((err) => {
+        dispatch(addMachineToLocationFailure());
+        alertWriteFailed("Couldn't add machine", err);
+      });
   };
 
 const machineAddedToLocation = (location_id, machine_id) => (dispatch) => {
   dispatch({ type: MACHINE_ADDED_TO_LOCATION, location_id, machine_id });
-  dispatch(fetchLocation(location_id));
+  dispatch(fetchLocation(location_id)).then(({ location }) => {
+    if (location) return;
+    Alert.alert(
+      "Machine added",
+      "The machine list couldn't refresh. Reopen this location to see it.",
+    );
+  });
 };
 
 export const addMachineToLocationFailure = () => (dispatch) => {
@@ -285,7 +303,10 @@ export const updateLocationDetails =
 
     return putData(`/locations/${id}.json`, body)
       .then((data) => dispatch(locationDetailsUpdated(goBack, data, username)))
-      .catch((err) => dispatch(updateLocationDetailsFailure(err)));
+      .catch((err) => {
+        dispatch(updateLocationDetailsFailure());
+        alertWriteFailed("Couldn't update location", err);
+      });
   };
 
 export const locationDetailsUpdated =
@@ -481,8 +502,12 @@ export const editCondition =
       .then(() => {
         dispatch({ type: LMX_MUTATED });
         dispatch(fetchLmx(lmxId, userId));
+        return true;
       })
-      .catch((err) => console.log(err));
+      .catch((err) => {
+        alertWriteFailed("Couldn't update comment", err);
+        return false;
+      });
   };
 
 export const deleteScore = (scoreId, user) => (dispatch, getState) => {
@@ -512,6 +537,10 @@ export const editScore = (scoreId, score, user) => (dispatch, getState) => {
     .then(() => {
       dispatch({ type: LMX_MUTATED });
       dispatch(fetchLmx(lmxId, userId));
+      return true;
     })
-    .catch((err) => console.log(err));
+    .catch((err) => {
+      alertWriteFailed("Couldn't update score", err);
+      return false;
+    });
 };

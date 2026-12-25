@@ -18,6 +18,7 @@ import MaterialCommunityIcons from "@react-native-vector-icons/material-design-i
 import { ConfirmationModal, PbmButton, Text } from "../components";
 import { flagGroups } from "../utils/flags";
 import flagImages, { getFlagWidth } from "../utils/flagImages";
+import { alertWriteFailed } from "../utils/alertWriteFailed";
 import { postData } from "../config/request";
 
 const FindFlag = ({ navigation, route, user }) => {
@@ -63,7 +64,8 @@ const FindFlag = ({ navigation, route, user }) => {
         flag: pendingFlag.code,
       });
       navigation.goBack();
-    } catch {
+    } catch (err) {
+      alertWriteFailed("Couldn't update flag", err);
       setSaving(false);
       setPendingFlag(null);
     }

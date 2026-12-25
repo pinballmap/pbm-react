@@ -54,14 +54,12 @@ const MachineComment = ({
   const [comment, setComment] = useState(initialComment);
   const iconSize = useBadgeIconSize();
   const onEditPress = async () => {
-    try {
-      setIsLoading(true);
-      comment.length &&
-        (await dispatch(editCondition(commentId, comment, user)));
-    } finally {
-      setIsLoading(false);
-      setEditModalVisible(false);
-    }
+    setIsLoading(true);
+    const done =
+      !comment.length ||
+      (await dispatch(editCondition(commentId, comment, user)));
+    setIsLoading(false);
+    if (done) setEditModalVisible(false);
   };
   const machineNameMargin =
     Platform.OS === "android"
@@ -128,8 +126,16 @@ const MachineComment = ({
               ]}
               textAlignVertical="top"
             />
-            <PbmButton title={"Save"} onPress={onEditPress} />
-            <WarningButton title={"Cancel"} onPress={cancelEditComment} />
+            <PbmButton
+              title={loading ? "Saving..." : "Save"}
+              onPress={onEditPress}
+              disabled={loading}
+            />
+            <WarningButton
+              title={"Cancel"}
+              onPress={cancelEditComment}
+              disabled={loading}
+            />
           </KeyboardAwareScrollView>
         </View>
       </Modal>

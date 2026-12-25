@@ -138,6 +138,7 @@ const Contact = ({ submitMessage, clearMessage, navigation, user, route }) => {
                 style={[s.textInput, s.regular]}
                 underlineColorAndroid="transparent"
                 onChangeText={(name) => setName(name)}
+                defaultValue={name}
                 returnKeyType="done"
                 placeholder={"Your name..."}
                 placeholderTextColor={theme.indigo4}
@@ -147,6 +148,7 @@ const Contact = ({ submitMessage, clearMessage, navigation, user, route }) => {
                 style={[s.textInput, s.regular]}
                 underlineColorAndroid="transparent"
                 onChangeText={(email) => setEmail(email)}
+                defaultValue={email}
                 returnKeyType="done"
                 placeholder={"Your email..."}
                 placeholderTextColor={theme.indigo4}
@@ -165,6 +167,7 @@ const Contact = ({ submitMessage, clearMessage, navigation, user, route }) => {
             placeholderTextColor={theme.indigo4}
             style={[{ padding: 5, height: 200 }, s.textInput, s.regular]}
             onChangeText={(message) => setMessage(message)}
+            defaultValue={message}
             textAlignVertical="top"
             underlineColorAndroid="transparent"
           />

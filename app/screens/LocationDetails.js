@@ -50,6 +50,7 @@ import {
   updateMap,
   uploadLocationPicture,
 } from "../actions";
+import { alertWriteFailed } from "../utils/alertWriteFailed";
 import {
   alphaSortNameObj,
   foreignCountryName,
@@ -63,7 +64,11 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
-import { useNavigation, useTheme } from "@react-navigation/native";
+import {
+  useIsFocused,
+  useNavigation,
+  useTheme,
+} from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MachineCard from "../components/MachineCard";
 import {
@@ -288,66 +293,89 @@ const LocationDetails = (props) => {
     locationRef.current = props.location.location;
   }, [props.location.location]);
 
+  // Bumped on every load and on unmount so late responses are ignored
+  const loadRequestRef = useRef(0);
+  const loadLocation = async (id, onLoaded) => {
+    const requestId = ++loadRequestRef.current;
+    const isCurrent = () => requestId === loadRequestRef.current;
+    const { location: l } = await dispatch(
+      fetchLocation(id, loggedIn ? userId : undefined),
+    );
+    if (!isCurrent()) return;
+    // No location at all means the request itself failed (offline, server
+    // error) - not that the location is gone. The API reports a missing
+    // location as a 200 with `errors`.
+    if (!l) {
+      Alert.alert(
+        "Couldn't load this location",
+        "Check your connection and try again.",
+        [
+          { text: "Back", onPress: () => navigation.goBack() },
+          { text: "Retry", onPress: () => loadLocation(id, onLoaded) },
+        ],
+      );
+      return;
+    }
+    if (l.errors) {
+      Alert.alert("That location is gone, friend.", "", [
+        { text: "OK", onPress: () => navigation.goBack() },
+      ]);
+      return;
+    }
+    onLoaded?.(l);
+    if (l.lpx_count > 0) {
+      dispatch(fetchLocationPictures(id))
+        .then((pics) => isCurrent() && setPictures(pics))
+        .catch(() => isCurrent() && setPictures([]));
+    } else {
+      setPictures([]);
+    }
+  };
+
+  const finishInitialLoad = (l) => {
+    dispatch(setSelectedMapLocation(null));
+    Mapbox.setTelemetryEnabled(false);
+    // Cold start restored this screen; reopen the machine the user was on
+    // (if it's still at this location) now that curLmx can be resolved.
+    const { restoreMachine } = route.params;
+    if (restoreMachine) {
+      navigation.setParams({ restoreMachine: undefined });
+      const stillHere = l.location_machine_xrefs?.some(
+        (lmx) => lmx.id === restoreMachine.lmxId,
+      );
+      if (stillHere) {
+        navigation.navigate("MachineDetails", restoreMachine);
+        dispatch(setCurrentMachine(restoreMachine.lmxId));
+      }
+    }
+  };
+
   const prevLoggedInRef = useRef(loggedIn);
   useEffect(() => {
     if (prevLoggedInRef.current === loggedIn) return;
     prevLoggedInRef.current = loggedIn;
-    dispatch(fetchLocation(locationId, loggedIn ? userId : undefined));
+    // On a cold start this replaces the mount load, so it finishes its work too
+    loadLocation(locationId, finishInitialLoad);
   }, [loggedIn]);
 
+  // The redux location is shared by every LocationDetails in the stack, so
+  // coming back to this one can find another location (or none) in its place.
+  const isFocused = useIsFocused();
+  const wasFocusedRef = useRef(true);
   useEffect(() => {
-    const onMount = async () => {
-      try {
-        const { location: l } = await dispatch(
-          fetchLocation(locationId, loggedIn ? userId : undefined),
-        );
-        // No location at all means the request itself failed (offline, server
-        // error) - not that the location is gone. The API reports a missing
-        // location as a 200 with `errors`.
-        if (!l) {
-          Alert.alert(
-            "Couldn't load this location",
-            "Check your connection and try again.",
-            [
-              { text: "Back", onPress: () => navigation.goBack() },
-              { text: "Retry", onPress: onMount },
-            ],
-          );
-          return;
-        }
-        if (l.errors) throw new Error("Unable to find location");
-        dispatch(setSelectedMapLocation(null));
-        Mapbox.setTelemetryEnabled(false);
-        // Cold start restored this screen; reopen the machine the user was on
-        // (if it's still at this location) now that curLmx can be resolved.
-        const { restoreMachine } = route.params;
-        if (restoreMachine) {
-          navigation.setParams({ restoreMachine: undefined });
-          const stillHere = l.location_machine_xrefs?.some(
-            (lmx) => lmx.id === restoreMachine.lmxId,
-          );
-          if (stillHere) {
-            navigation.navigate("MachineDetails", restoreMachine);
-            dispatch(setCurrentMachine(restoreMachine.lmxId));
-          }
-        }
-        if (l.lpx_count > 0) {
-          dispatch(fetchLocationPictures(locationId))
-            .then(setPictures)
-            .catch(() => setPictures([]));
-        } else {
-          setPictures([]);
-        }
-      } catch (e) {
-        Alert.alert("That location is gone, friend.", "", [
-          { text: "OK", onPress: () => navigation.goBack() },
-        ]);
-      }
-    };
-    onMount();
+    const returning = isFocused && !wasFocusedRef.current;
+    wasFocusedRef.current = isFocused;
+    if (returning && String(location.id) !== String(locationId)) {
+      loadLocation(locationId);
+    }
+  }, [isFocused]);
+
+  useEffect(() => {
+    loadLocation(locationId, finishInitialLoad);
 
     // component unmount
     return () => {
+      loadRequestRef.current += 1;
       // Location may have failed to load (e.g. deep link to a deleted location)
       const { lat, lon } = locationRef.current ?? {};
       if (
@@ -579,17 +607,7 @@ const LocationDetails = (props) => {
       mapPressedRef.current = false;
       listRef.current?.scrollToTop({ animated: false });
       dispatch(setSelectedMapLocation(null));
-      dispatch(
-        fetchLocation(route.params["id"], loggedIn ? userId : undefined),
-      ).then(({ location: l } = {}) => {
-        if (l?.lpx_count > 0) {
-          dispatch(fetchLocationPictures(route.params["id"]))
-            .then(setPictures)
-            .catch(() => setPictures([]));
-        } else {
-          setPictures([]);
-        }
-      });
+      loadLocation(route.params["id"]);
     }
   }, [route.params["id"]]);
 
@@ -673,9 +691,11 @@ const LocationDetails = (props) => {
     setUploadingPicture(true);
     dispatch(uploadLocationPicture(location.id, uri, width, height))
       .then(() =>
-        dispatch(fetchLocationPictures(location.id)).then(setPictures),
+        dispatch(fetchLocationPictures(location.id))
+          .then(setPictures)
+          .catch((err) => console.log(err)),
       )
-      .catch(() => Alert.alert("Upload failed. Please try again."))
+      .catch((err) => alertWriteFailed("Upload failed", err))
       .finally(() => setUploadingPicture(false));
   };
 
@@ -717,7 +737,7 @@ const LocationDetails = (props) => {
           setPhotoIndex(newIndex);
         }
       })
-      .catch((err) => Alert.alert("Delete failed", String(err)))
+      .catch((err) => alertWriteFailed("Delete failed", err))
       .finally(() => setDeletingPicture(false));
   };
 

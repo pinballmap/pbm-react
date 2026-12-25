@@ -18,6 +18,7 @@ const BackglassImage = ({ width, height, source }) => {
           contentFit="cover"
           source={{ uri: source }}
           onLoad={() => setIsLoading(false)}
+          onError={() => setIsLoading(false)}
         />
         {isLoading && (
           <View style={s.loadingOverlay}>

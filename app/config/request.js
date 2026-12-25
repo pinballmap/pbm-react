@@ -13,7 +13,16 @@ const handleAccountDisabled = () => {
   throw ACCOUNT_DISABLED_MSG;
 };
 
-const apiFetch = (method, uri, body) => {
+export const TIMEOUT_MSG =
+  "Pinball Map took too long to respond. Please check your connection.";
+export const NETWORK_MSG =
+  "Couldn't reach Pinball Map. Please check your connection.";
+
+const READ_TIMEOUT_MS = 30 * 1000;
+const WRITE_TIMEOUT_MS = 20 * 1000;
+const UPLOAD_TIMEOUT_MS = 90 * 1000;
+
+const apiFetch = async (method, uri, { body, timeout, handleResponse }) => {
   const headers = {
     Accept: "application/json, text/plain, */*",
     AppVersion: Application.nativeApplicationVersion,
@@ -21,58 +30,72 @@ const apiFetch = (method, uri, body) => {
   };
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
-  return fetch(global.API_URL + uri, {
-    method,
-    headers,
-    ...(body !== undefined && { body: JSON.stringify(body) }),
-  });
+  const signal = AbortSignal.timeout(timeout);
+
+  let response;
+  try {
+    response = await fetch(global.API_URL + uri, {
+      method,
+      headers,
+      signal,
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new Error(signal.aborted ? TIMEOUT_MSG : NETWORK_MSG);
+  }
+
+  // The signal also covers the body download, so reading it can time out too
+  try {
+    return await handleResponse(response);
+  } catch (err) {
+    if (signal.aborted) throw new Error(TIMEOUT_MSG);
+    throw err;
+  }
 };
 
-const handleJsonResponse = async (response) => {
+const handleWriteResponse = async (response) => {
   if (response.status === 403) handleAccountDisabled();
 
-  const data = await response.json();
-
-  if (data.errors) {
-    throw data.errors;
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw "Something went wrong.";
   }
 
-  if (data.error) {
-    throw data.error;
-  }
+  if (data?.errors) throw data.errors;
+  if (data?.error) throw data.error;
+  if (!response.ok) throw "Something went wrong.";
 
-  if (response.ok) return data;
+  return data;
 };
 
-export const postData = (uri, body) => {
-  return apiFetch("post", uri, body)
-    .then(handleJsonResponse)
-    .catch((err) => {
-      const errorText = typeof err === "object" ? err.toString() : err;
-      return Promise.reject(errorText);
-    });
-};
+const writeData = (method, uri, body) =>
+  apiFetch(method, uri, {
+    body,
+    timeout: WRITE_TIMEOUT_MS,
+    handleResponse: handleWriteResponse,
+  }).catch((err) =>
+    Promise.reject(err instanceof Error ? err.message : String(err)),
+  );
 
-export const putData = (uri, body) => {
-  return apiFetch("put", uri, body)
-    .then(handleJsonResponse)
-    .catch((err) => {
-      const errorText = typeof err === "object" ? err.toString() : err;
-      return Promise.reject(errorText);
-    });
-};
+export const postData = (uri, body) => writeData("post", uri, body);
 
-export const getData = (uri) => {
-  return apiFetch("get", uri)
-    .then(async (response) => {
+export const putData = (uri, body) => writeData("put", uri, body);
+
+export const deleteData = (uri, body) => writeData("delete", uri, body);
+
+export const getData = (uri, { timeout = READ_TIMEOUT_MS } = {}) =>
+  apiFetch("get", uri, {
+    timeout,
+    handleResponse: (response) => {
       if (response.status === 200) return response.json();
 
       if (response.status === 403) handleAccountDisabled();
 
       throw new Error("API response was not ok");
-    })
-    .catch((err) => Promise.reject(err));
-};
+    },
+  });
 
 // Event results are cached in memory to avoid refetching when the user toggles
 // radius or returns to the Events screen without moving the map much
@@ -162,32 +185,11 @@ export const postFormData = (uri, formData) => {
         reject(e.toString());
       }
     };
-    xhr.onerror = () => reject("Network request failed");
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
+    xhr.ontimeout = () => reject(TIMEOUT_MSG);
+    xhr.onerror = () => reject(NETWORK_MSG);
     xhr.send(formData);
   });
-};
-
-export const deleteData = (uri, body) => {
-  return apiFetch("delete", uri, body)
-    .then(async (response) => {
-      if (response.status === 403) handleAccountDisabled();
-
-      let data;
-      try {
-        data = await response.json();
-      } catch (e) {
-        throw "Something went wrong.";
-      }
-
-      if (data?.errors) throw data.errors;
-      if (data?.error) throw data.error;
-      if (!response.ok) throw "Something went wrong.";
-
-      return data;
-    })
-    .catch((err) =>
-      Promise.reject(err instanceof Error ? err.message : String(err)),
-    );
 };
 
 export const getCurrentLocation = async () => {

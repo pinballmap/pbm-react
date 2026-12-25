@@ -52,8 +52,9 @@ const LocationCard = ({
           toValue: 0,
           duration: 1000,
           useNativeDriver: true,
-        }).start(() => {
-          cb();
+        }).start(async () => {
+          const removed = await cb();
+          if (!removed) fadeAnim.setValue(1);
         })
       : cb();
   };

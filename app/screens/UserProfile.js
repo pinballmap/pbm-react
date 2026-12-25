@@ -29,6 +29,7 @@ import {
   clearSelectedState,
   updateEmail,
 } from "../actions";
+import { alertWriteFailed } from "../utils/alertWriteFailed";
 import { formatNumWithCommas } from "../utils/utilityFunctions";
 import flagImages, { getFlagWidth } from "../utils/flagImages";
 import { formatDate } from "../utils/dateUtils";
@@ -200,7 +201,7 @@ const UserProfile = ({
         }));
       })
       .catch((err) => {
-        console.log(err);
+        alertWriteFailed("Couldn't remove machine", err);
         setMachineToRemove(null);
       });
   };

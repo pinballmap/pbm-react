@@ -26,7 +26,6 @@ export default (state = initialState, action) => {
       return {
         ...state,
         isFetchingRegions: false,
-        regions: [],
       };
     default:
       return state;

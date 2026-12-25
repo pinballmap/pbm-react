@@ -44,6 +44,13 @@ import {
 } from "../utils/constants";
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
+const RESOURCE_TIMEOUT_MS = 60 * 1000;
+const STARTUP_WAIT_MS = 3 * 1000;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Lists loaded since launch, so a slow cache read can't replace fresher data
+const loadedTypes = new Set();
 
 const RESOURCE_CONFIGS = [
   {
@@ -93,19 +100,39 @@ const checkAndRefreshCachedData = async (loaders) => {
       if (cachedTimestamp === serverTimestamp) {
         const cachedData = await retrieveItem(resource.cacheKey);
         if (cachedData) {
+          loadedTypes.add(resource.statusType);
           loaders[resource.statusType](cachedData);
           return;
         }
       }
 
-      const apiData = await getData(resource.url);
+      const apiData = await getData(resource.url, {
+        timeout: RESOURCE_TIMEOUT_MS,
+      });
       const extracted = resource.extract(apiData);
       await Promise.all([
         storeItem(resource.cacheKey, extracted),
         storeItem(resource.timestampKey, serverTimestamp),
       ]);
+      loadedTypes.add(resource.statusType);
       loaders[resource.statusType](extracted);
     }),
+  );
+};
+
+// Loads whatever is saved, even if outdated, skipping lists that are already
+// loaded. Resolves to whether every list is now available.
+const loadCachedData = async (loaders) => {
+  await Promise.all(
+    RESOURCE_CONFIGS.map(async ({ statusType, cacheKey }) => {
+      const cachedData = await retrieveItem(cacheKey);
+      if (!cachedData || loadedTypes.has(statusType)) return;
+      loadedTypes.add(statusType);
+      loaders[statusType](cachedData);
+    }),
+  );
+  return RESOURCE_CONFIGS.every(({ statusType }) =>
+    loadedTypes.has(statusType),
   );
 };
 
@@ -174,7 +201,9 @@ const AppWrapper = ({
     try {
       await checkAndRefreshCachedData(loaders);
     } catch (e) {
-      // statuses.json unavailable or another error — fall back to full fetch
+      // statuses.json unavailable or another error — use the saved lists and
+      // fall back to full fetch
+      await loadCachedData(loaders);
       await Promise.allSettled([
         getRegions("/regions.json"),
         getLocationTypes("/location_types.json"),
@@ -227,10 +256,18 @@ const AppWrapper = ({
         setSelectedLocationActivitiesFilter(savedLocationActivities);
       }
 
-      try {
-        await refreshData();
-      } finally {
+      const refresh = refreshData().finally(() => {
         lastStatusCheckRef.current = Date.now();
+      });
+      try {
+        const refreshed = await Promise.race([
+          refresh.then(() => true),
+          sleep(STARTUP_WAIT_MS),
+        ]);
+        // Open with the saved lists and let the refresh finish in the
+        // background. A first launch has none saved, so it has to wait.
+        if (!refreshed && !(await loadCachedData(loaders))) await refresh;
+      } finally {
         loaded();
       }
     }

@@ -8,6 +8,7 @@ import {
   formatInputNumWithCommas,
   removeCommasFromNum,
 } from "../utils/utilityFunctions";
+import { alertWriteFailed } from "../utils/alertWriteFailed";
 import { addStandaloneScore } from "../actions";
 import {
   BackglassImage,
@@ -30,6 +31,7 @@ const AddHighScore = ({ user }) => {
   const [selectedMachine, setSelectedMachine] = useState(null);
   const [score, setScore] = useState("");
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const savedTimeoutRef = useRef(null);
 
@@ -45,9 +47,17 @@ const AddHighScore = ({ user }) => {
   }, [route.params?.selectedMachine, navigation]);
 
   const handleSave = async () => {
-    await dispatch(
-      addStandaloneScore(selectedMachine.id, removeCommasFromNum(score)),
-    );
+    setSaving(true);
+    try {
+      await dispatch(
+        addStandaloneScore(selectedMachine.id, removeCommasFromNum(score)),
+      );
+    } catch (err) {
+      alertWriteFailed("Couldn't add score", err);
+      return;
+    } finally {
+      setSaving(false);
+    }
     setConfirmModalVisible(false);
     setSelectedMachine(null);
     setScore("");
@@ -88,7 +98,11 @@ const AddHighScore = ({ user }) => {
           </Text>
           ?
         </Text>
-        <PbmButton title={"Save Score"} onPress={handleSave} />
+        <PbmButton
+          title={saving ? "Saving..." : "Save Score"}
+          onPress={handleSave}
+          disabled={saving}
+        />
       </ConfirmationModal>
       <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"

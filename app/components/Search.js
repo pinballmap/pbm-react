@@ -99,18 +99,26 @@ const Search = ({
           : regions.filter((r) =>
               r.full_name.toLowerCase().includes(query.toLowerCase()),
             );
-      const foundLocations = await getData(
-        `/locations/autocomplete?name=${encodeURIComponent(query.trim())}`,
-      );
-      const foundCities = await getData(
-        `/locations/autocomplete_city.json?name=${encodeURIComponent(
-          query.trim(),
-        )}`,
-      );
+      let foundLocations = [];
+      let foundCities = [];
+      let failed = false;
+      try {
+        foundLocations = await getData(
+          `/locations/autocomplete?name=${encodeURIComponent(query.trim())}`,
+        );
+        foundCities = await getData(
+          `/locations/autocomplete_city.json?name=${encodeURIComponent(
+            query.trim(),
+          )}`,
+        );
+      } catch {
+        failed = true;
+      }
       if (query === waitingForRef.current) {
         setFoundLocations(foundLocations);
         setFoundCities(foundCities);
         setFoundRegions(foundRegions);
+        if (failed) setGeocodeError("Search failed. Please try again.");
         setShowSubmitButton(true);
         setSearching(false);
       }

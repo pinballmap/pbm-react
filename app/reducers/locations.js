@@ -50,7 +50,6 @@ export default (state = initialState, action) => {
       return {
         ...state,
         isFetchingLocationTypes: false,
-        locationTypes: [],
       };
     case FETCHING_MAP_MARKERS:
       return {

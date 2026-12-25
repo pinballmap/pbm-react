@@ -287,7 +287,9 @@ function SuggestLocation({ navigation, location, ...props }) {
     if (placeId) {
       setIsCheckingLocation(true);
       try {
-        const data = await getData(`/locations.json?place_id=${placeId}`);
+        const data = await getData(`/locations.json?place_id=${placeId}`, {
+          timeout: 8000,
+        });
         setLocationAlreadyExists(!!data?.locations);
       } catch {
         setLocationAlreadyExists(false);

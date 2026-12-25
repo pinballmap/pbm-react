@@ -28,6 +28,7 @@ import {
 import { getCurrentLocation, getData, postData } from "../config/request";
 import { triggerUpdateBounds } from "./locations_actions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { alertWriteFailed } from "../utils/alertWriteFailed";
 import { coordsToBounds } from "../utils/utilityFunctions";
 import { retrieveItem, storeItem } from "../config/utils";
 import { Location } from "expo-location/next";
@@ -201,6 +202,7 @@ export const addFavoriteLocation = (location_id) => (dispatch, getState) => {
         ) {
           return;
         }
+        alertWriteFailed("Couldn't save location", err);
         throw err;
       },
     )
@@ -224,9 +226,13 @@ export const removeFavoriteLocation = (location_id) => (dispatch, getState) => {
   };
 
   return postData(`/users/${id}/remove_fave_location.json`, body).then(
-    (data) => dispatch(favoriteLocationRemoved(location_id, data.fave_count)),
+    (data) => {
+      dispatch(favoriteLocationRemoved(location_id, data.fave_count));
+      return true;
+    },
     (err) => {
-      throw err;
+      alertWriteFailed("Couldn't remove saved location", err);
+      return false;
     },
   );
 };
@@ -279,7 +285,10 @@ export const submitMessage =
 
     return postData(`/regions/contact.json`, body)
       .then(() => dispatch(messageSubmitted()))
-      .catch((err) => dispatch(messageSubmissionFailed(err)));
+      .catch((err) => {
+        dispatch(messageSubmissionFailed(err));
+        alertWriteFailed("Couldn't send message", err);
+      });
   };
 
 export const messageSubmitted = () => {

@@ -64,15 +64,14 @@ const MachineScore = ({
   };
 
   const onEditPress = async () => {
-    try {
-      setIsLoading(true);
-      score.length &&
-        (await dispatch(editScore(scoreId, removeCommasFromNum(score), user)));
-    } finally {
-      setIsLoading(false);
-      setEditModalVisible(false);
-      onScoreMutated?.();
-    }
+    setIsLoading(true);
+    const done =
+      !score.length ||
+      (await dispatch(editScore(scoreId, removeCommasFromNum(score), user)));
+    setIsLoading(false);
+    if (!done) return;
+    setEditModalVisible(false);
+    onScoreMutated?.();
   };
 
   const machineNameMargin =
@@ -146,8 +145,16 @@ const MachineScore = ({
               autoCapitalize="none"
               autoCorrect={false}
             />
-            <PbmButton title={"Save"} onPress={onEditPress} />
-            <WarningButton title={"Cancel"} onPress={cancelEditScore} />
+            <PbmButton
+              title={loading ? "Saving..." : "Save"}
+              onPress={onEditPress}
+              disabled={loading}
+            />
+            <WarningButton
+              title={"Cancel"}
+              onPress={cancelEditScore}
+              disabled={loading}
+            />
           </KeyboardAwareScrollView>
         </View>
       </Modal>

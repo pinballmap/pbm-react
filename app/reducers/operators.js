@@ -26,7 +26,6 @@ export default (state = initialState, action) => {
       return {
         ...state,
         isFetchingOperators: false,
-        operators: [],
       };
     default:
       return state;

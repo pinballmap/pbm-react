@@ -35,7 +35,6 @@ export default (state = initialState, action) => {
       return {
         ...state,
         isFetchingMachines: false,
-        machines: [],
       };
     case FETCHING_MAP_AREA_MACHINE_IDS_SUCCESS:
       return {

@@ -46,6 +46,7 @@ import {
 } from "../components";
 import Checkbox from "expo-checkbox";
 
+import { alertWriteFailed } from "../utils/alertWriteFailed";
 import {
   alphaSortNameObj,
   sortMachinesByLifeListMembership,
@@ -419,7 +420,7 @@ const FindMachine = ({
       );
       dispatch(fetchLifeListMachineIds());
     } catch (err) {
-      console.log(err);
+      alertWriteFailed("Couldn't add to life list", err);
     }
     setShowLifeListConfirmModal(false);
     setAddingToLifeList(false);

@@ -65,12 +65,12 @@ function EditLocationDetails({ navigation, ...props }) {
     props.location.location.payment_type || null,
   );
 
-  const { locationType, operator, location } = props.location;
+  const { locationType, operator, location, updatingLocationDetails } =
+    props.location;
   const { name, location_type_id, operator_id } = location;
 
   const { locationTypes } = props.locations;
   const { operators } = props.operators;
-  const { updatingLocationDetails } = props.location.location;
   const { theme } = useContext(ThemeContext);
   const { width: deviceWidth } = useWindowDimensions();
   const s = getStyles(theme, deviceWidth);
@@ -210,7 +210,11 @@ function EditLocationDetails({ navigation, ...props }) {
                 </Text>
               </View>
               <PbmButton
-                title={"Confirm Location Details"}
+                title={
+                  updatingLocationDetails
+                    ? "Saving..."
+                    : "Confirm Location Details"
+                }
                 onPress={() => confirmEditLocationDetails()}
                 disabled={updatingLocationDetails}
               />

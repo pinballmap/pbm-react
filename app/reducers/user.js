@@ -44,7 +44,6 @@ export const initialState = {
   selectedFavoriteLocationFilter: LOCATION_SORT_NEAR,
   lifeListMachineIds: [],
   submittingMessage: false,
-  confirmationMessage: "",
   confirmationMessage1: "",
   confirmationMessage2: "",
   unitPreference: 0,
@@ -179,12 +178,12 @@ export default (state = initialState, action) => {
       return {
         ...state,
         submittingMessage: false,
-        confirmationMessage: "Oops something went wrong",
       };
     case CLEAR_MESSAGE:
       return {
         ...state,
-        confirmationMessage: "",
+        confirmationMessage1: "",
+        confirmationMessage2: "",
       };
     case SET_UNIT_PREFERENCE:
       return {

@@ -1,6 +1,7 @@
 import React from "react";
 import { connect, useDispatch } from "react-redux";
 import {
+  Alert,
   Modal,
   PixelRatio,
   Platform,
@@ -79,6 +80,7 @@ const MachineDetails = ({
   const [conditionText, setConditionText] = useState("");
   const [showAddScoreModal, setShowAddScoreModal] = useState(false);
   const [score, setScore] = useState("");
+  const [saving, setSaving] = useState(false);
   const [showRemoveMachineModal, setShowRemoveMachineModal] = useState(false);
   const [userAllTimeHighScore, setUserAllTimeHighScore] = useState(null);
   const [highScoreFetched, setHighScoreFetched] = useState(false);
@@ -133,18 +135,23 @@ const MachineDetails = ({
 
   const refreshHighScore = () => {
     if (loggedIn) {
-      dispatch(fetchUserHighScore(userId)).then((data) => {
-        setUserAllTimeHighScore(data.highest_scores[0]?.score ?? null);
-        setHighScoreFetched(true);
-      });
+      dispatch(fetchUserHighScore(userId))
+        .then((data) => {
+          setUserAllTimeHighScore(data.highest_scores[0]?.score ?? null);
+          setHighScoreFetched(true);
+        })
+        .catch(() => {});
     }
   };
 
   const refreshLifeListStatus = () => {
     if (loggedIn && curLmx?.machine_id) {
       dispatch(fetchMachineLifeListStatus(curLmx.machine_id, userId))
-        .then((info) => setLifeListStatus(info))
-        .catch(() => {});
+        .then((info) => {
+          setLifeListStatus(info);
+          setLifeListError(null);
+        })
+        .catch(() => setLifeListError("Couldn't load your list status."));
     }
   };
 
@@ -162,10 +169,22 @@ const MachineDetails = ({
   }, []);
 
   useEffect(() => {
-    if (curLmx) {
-      dispatch(fetchLmx(curLmx.id, userId));
-    }
+    let mounted = true;
+    const loadLmx = () =>
+      dispatch(fetchLmx(curLmx.id, userId)).catch(() => {
+        if (!mounted) return;
+        Alert.alert(
+          "Couldn't load this machine",
+          "Check your connection and try again.",
+          [
+            { text: "Back", onPress: () => navigation.goBack() },
+            { text: "Retry", onPress: loadLmx },
+          ],
+        );
+      });
+    if (curLmx) loadLmx();
     return () => {
+      mounted = false;
       if (lmxMutatedRef.current) {
         dispatch(fetchLocationMetadata(location.id));
       }
@@ -198,14 +217,20 @@ const MachineDetails = ({
     setScore("");
   };
 
-  const addCondition = (lmx) => {
-    addMachineCondition(conditionText, lmx);
+  const addCondition = async (lmx) => {
+    setSaving(true);
+    const added = await addMachineCondition(conditionText, lmx);
+    setSaving(false);
+    if (!added) return;
     setShowAddConditionModal(false);
     setConditionText("");
   };
 
   const addScore = async (lmx) => {
-    await addMachineScore(removeCommasFromNum(score), lmx);
+    setSaving(true);
+    const added = await addMachineScore(removeCommasFromNum(score), lmx);
+    setSaving(false);
+    if (!added) return;
     setShowAddScoreModal(false);
     setScore("");
     refreshHighScore();
@@ -435,11 +460,15 @@ const MachineDetails = ({
                 {`if you've fixed an issue, please leave a comment saying so, so that everyone knows how great you are.`}
               </Text>
               <PbmButton
-                title={"Add Comment"}
-                disabled={conditionText.length === 0}
+                title={saving ? "Saving..." : "Add Comment"}
+                disabled={saving || conditionText.length === 0}
                 onPress={() => addCondition(curLmx.id)}
               />
-              <WarningButton title={"Cancel"} onPress={cancelAddCondition} />
+              <WarningButton
+                title={"Cancel"}
+                onPress={cancelAddCondition}
+                disabled={saving}
+              />
             </KeyboardAwareScrollView>
           </View>
         </Modal>
@@ -484,11 +513,15 @@ const MachineDetails = ({
                 autoCorrect={false}
               />
               <PbmButton
-                title={"Add Score"}
-                disabled={score.length === 0}
+                title={saving ? "Saving..." : "Add Score"}
+                disabled={saving || score.length === 0}
                 onPress={() => addScore(curLmx.id)}
               />
-              <WarningButton title={"Cancel"} onPress={cancelAddScore} />
+              <WarningButton
+                title={"Cancel"}
+                onPress={cancelAddScore}
+                disabled={saving}
+              />
             </KeyboardAwareScrollView>
           </View>
         </Modal>
@@ -712,7 +745,7 @@ const MachineDetails = ({
             </View>
             {loggedIn ? (
               lifeListStatus === null ? (
-                <ActivityIndicator />
+                !lifeListError && <ActivityIndicator />
               ) : lifeListStatus.in_list ? (
                 <>
                   <Text style={[s.lifeListText, s.regular]}>

@@ -75,6 +75,7 @@ const FavoriteLocationHeart = ({
   removeFavorite,
 }) => {
   const [addingId, setAddingId] = useState(null);
+  const [failedRemovals, setFailedRemovals] = useState(0);
 
   useEffect(() => {
     setAddingId(null);
@@ -83,8 +84,15 @@ const FavoriteLocationHeart = ({
   if (loggedIn && isUserFave && addingId !== locationId) {
     return (
       <FaveLocation
-        key={locationId}
-        onPress={() => removeFavorite(() => removeFavoriteLocation(locationId))}
+        key={`${locationId}-${failedRemovals}`}
+        onPress={() =>
+          removeFavorite(async () => {
+            const removed = await removeFavoriteLocation(locationId);
+            // Remounts the heart to undo its break animation
+            if (!removed) setFailedRemovals((n) => n + 1);
+            return removed;
+          })
+        }
         style={style}
       />
     );
