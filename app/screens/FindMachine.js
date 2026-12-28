@@ -49,6 +49,7 @@ import Checkbox from "expo-checkbox";
 import { alertWriteFailed } from "../utils/alertWriteFailed";
 import {
   alphaSortNameObj,
+  compareMachinesForPicker,
   sortMachinesByLifeListMembership,
   sortMachinesByLmxCount,
   sortMachinesByManufacturer,
@@ -77,16 +78,20 @@ const LIFE_LIST_SORT_OPTION = {
 };
 
 const applySort = (array, sortOrder, lifeListIdsSet) => {
-  if (sortOrder === "year_desc") return sortMachinesByYear(array, "desc");
-  if (sortOrder === "year_asc") return sortMachinesByYear(array, "asc");
-  if (sortOrder === "manufacturer") return sortMachinesByManufacturer(array);
+  const compare = compareMachinesForPicker;
+  if (sortOrder === "year_desc")
+    return sortMachinesByYear(array, "desc", compare);
+  if (sortOrder === "year_asc")
+    return sortMachinesByYear(array, "asc", compare);
+  if (sortOrder === "manufacturer")
+    return sortMachinesByManufacturer(array, compare);
   if (sortOrder === "lmx_count_asc")
-    return sortMachinesByLmxCount(array, "asc");
+    return sortMachinesByLmxCount(array, "asc", compare);
   if (sortOrder === "lmx_count_desc")
-    return sortMachinesByLmxCount(array, "desc");
+    return sortMachinesByLmxCount(array, "desc", compare);
   if (sortOrder === "not_in_life_list")
-    return sortMachinesByLifeListMembership(array, lifeListIdsSet);
-  return alphaSortNameObj(array);
+    return sortMachinesByLifeListMembership(array, lifeListIdsSet, compare);
+  return alphaSortNameObj(array, compare);
 };
 
 const getDisplayText = (machine, theme, dimmed = false) => (

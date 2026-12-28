@@ -101,18 +101,44 @@ export const removeCommasFromNum = (num) => {
   return num.toString().replace(/,/g, "");
 };
 
+const machineSortNames = new WeakMap();
+
+const getMachineSortNames = (machine) => {
+  let names = machineSortNames.get(machine);
+  if (!names) {
+    const fullName = machine.name.replace(/^the /i, "");
+    const title = fullName.replace(/\s+\(.*/, "").toLowerCase();
+    names = { fullName, title };
+    machineSortNames.set(machine, names);
+  }
+  return names;
+};
+
 const compareMachineNames = (a, b) => {
-  const nameA = a.name.startsWith("The ")
-    ? a.name.slice(4).toUpperCase()
-    : a.name.toUpperCase();
-  const nameB = b.name.startsWith("The ")
-    ? b.name.slice(4).toUpperCase()
-    : b.name.toUpperCase();
+  const nameA = getMachineSortNames(a).fullName.toLowerCase();
+  const nameB = getMachineSortNames(b).fullName.toLowerCase();
   return nameA < nameB ? -1 : nameA === nameB ? 0 : 1;
 };
 
-export const alphaSortNameObj = (array) => {
-  return array.sort(compareMachineNames);
+// Lists the most common model of a title first. Keep in sync with Machine#picker_sort_key in pbm
+export const compareMachinesForPicker = (a, b) => {
+  const namesA = getMachineSortNames(a);
+  const namesB = getMachineSortNames(b);
+  if (namesA.title !== namesB.title)
+    return namesA.title < namesB.title ? -1 : 1;
+
+  const yearDiff = (a.year || 0) - (b.year || 0);
+  if (yearDiff !== 0) return yearDiff;
+
+  const countDiff = (b.lmx_count || 0) - (a.lmx_count || 0);
+  if (countDiff !== 0) return countDiff;
+
+  if (namesA.fullName === namesB.fullName) return 0;
+  return namesA.fullName < namesB.fullName ? -1 : 1;
+};
+
+export const alphaSortNameObj = (array, compare = compareMachineNames) => {
+  return array.sort(compare);
 };
 
 export const alphaSort = (array) => {
@@ -127,31 +153,42 @@ export const alphaSort = (array) => {
   });
 };
 
-export const sortMachinesByYear = (array, direction = "desc") => {
+export const sortMachinesByYear = (
+  array,
+  direction = "desc",
+  compare = compareMachineNames,
+) => {
   return array.sort((a, b) => {
-    if (!a.year && !b.year) return compareMachineNames(a, b);
+    if (!a.year && !b.year) return compare(a, b);
     if (!a.year) return 1;
     if (!b.year) return -1;
-    if (a.year === b.year) return compareMachineNames(a, b);
+    if (a.year === b.year) return compare(a, b);
     return direction === "desc" ? b.year - a.year : a.year - b.year;
   });
 };
 
-export const sortMachinesByManufacturer = (array) => {
+export const sortMachinesByManufacturer = (
+  array,
+  compare = compareMachineNames,
+) => {
   return array.sort((a, b) => {
-    if (!a.manufacturer && !b.manufacturer) return compareMachineNames(a, b);
+    if (!a.manufacturer && !b.manufacturer) return compare(a, b);
     if (!a.manufacturer) return 1;
     if (!b.manufacturer) return -1;
     const manA = a.manufacturer.toUpperCase();
     const manB = b.manufacturer.toUpperCase();
-    if (manA === manB) return compareMachineNames(a, b);
+    if (manA === manB) return compare(a, b);
     return manA < manB ? -1 : 1;
   });
 };
 
-export const sortMachinesByLmxCount = (array, direction = "asc") => {
+export const sortMachinesByLmxCount = (
+  array,
+  direction = "asc",
+  compare = compareMachineNames,
+) => {
   return array.sort((a, b) => {
-    if (a.lmx_count === b.lmx_count) return compareMachineNames(a, b);
+    if (a.lmx_count === b.lmx_count) return compare(a, b);
     return direction === "asc"
       ? a.lmx_count - b.lmx_count
       : b.lmx_count - a.lmx_count;
@@ -165,11 +202,15 @@ export const sortMachinesByLifeListStatus = (array) => {
   });
 };
 
-export const sortMachinesByLifeListMembership = (array, lifeListIdsSet) => {
+export const sortMachinesByLifeListMembership = (
+  array,
+  lifeListIdsSet,
+  compare = compareMachineNames,
+) => {
   return array.sort((a, b) => {
     const aIn = lifeListIdsSet.has(a.id);
     const bIn = lifeListIdsSet.has(b.id);
-    if (aIn === bIn) return compareMachineNames(a, b);
+    if (aIn === bIn) return compare(a, b);
     return aIn ? 1 : -1;
   });
 };
