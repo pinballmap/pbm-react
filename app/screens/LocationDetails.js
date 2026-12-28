@@ -744,6 +744,7 @@ const LocationDetails = (props) => {
   if (
     props.location.isFetchingLocation ||
     !props.location.location.id ||
+    String(location.id) !== String(locationId) ||
     props.location.addingMachineToLocation
   ) {
     return <ActivityIndicator />;
