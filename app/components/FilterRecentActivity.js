@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { connect } from "react-redux";
 import {
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -15,15 +16,17 @@ import { useNavigation } from "@react-navigation/native";
 import { useStore } from "react-redux";
 import ConfirmationModal from "./ConfirmationModal";
 import {
+  clearActivityFilter,
   setSelectedActivitiesFilter,
   setActivityMachinesFilter,
   addMachineToList,
   clearSelectedState,
 } from "../actions";
 import { ThemeContext } from "../theme-context";
-import PbmButton from "./PbmButton";
+import FilterButtons from "./FilterButtons";
 
 const FilterRecentActivity = ({
+  clearActivityFilter,
   setSelectedActivitiesFilter,
   setActivityMachinesFilter,
   addMachineToList,
@@ -42,8 +45,10 @@ const FilterRecentActivity = ({
   const [showModal, setShowModal] = useState(false);
   const [pendingActivities, setPendingActivities] = useState([]);
   const [pendingActivityMachines, setPendingActivityMachines] = useState([]);
+  const [clearPressed, setClearPressed] = useState(false);
 
   const shouldReopenModal = useRef(false);
+  const scrollRef = useRef(null);
 
   useEffect(() => {
     const unsubscribe = navigation.addListener("focus", () => {
@@ -62,6 +67,7 @@ const FilterRecentActivity = ({
   const openModal = () => {
     setPendingActivities(selectedActivities);
     setPendingActivityMachines(selectedActivityMachines);
+    setClearPressed(false);
     setShowModal(true);
   };
 
@@ -93,20 +99,48 @@ const FilterRecentActivity = ({
     setShowModal(false);
   };
 
+  const hasAppliedFilters =
+    selectedActivities.length > 0 || selectedActivityMachines.length > 0;
   const specificMachinesSelected = pendingActivityMachines.length > 0;
+  const hasPendingFilters =
+    pendingActivities.length > 0 || specificMachinesSelected;
+
+  const clearFilters = () => {
+    setPendingActivities([]);
+    setPendingActivityMachines([]);
+    setClearPressed(true);
+  };
+
+  const closeModal = () => {
+    if (hasAppliedFilters && (clearPressed || !hasPendingFilters)) {
+      clearActivityFilter();
+    }
+    setShowModal(false);
+  };
+
+  const renderCheck = (activity) =>
+    pendingActivities.includes(activity) && (
+      <MaterialCommunityIcons name="check" size={22} color={theme.purple} />
+    );
 
   return (
     <View>
       {showModal && (
         <ConfirmationModal
-          closeModal={() => setShowModal(false)}
+          closeModal={closeModal}
           title="Filter Recent Activity"
+          scrollable
         >
-          <View>
+          <ScrollView
+            ref={scrollRef}
+            alwaysBounceVertical={false}
+            onContentSizeChange={() =>
+              scrollRef.current?.flashScrollIndicators()
+            }
+          >
             <Pressable
               style={[
                 s.container,
-                s.containerFirst,
                 pendingActivities.find((activity) => activity === "new_lmx")
                   ? s.containerSelected
                   : s.containerNotSelected,
@@ -130,6 +164,7 @@ const FilterRecentActivity = ({
               >
                 Added Machines
               </Text>
+              {renderCheck("new_lmx")}
             </Pressable>
             <Pressable
               style={[
@@ -161,6 +196,7 @@ const FilterRecentActivity = ({
               >
                 Removed Machines
               </Text>
+              {renderCheck("remove_machine")}
             </Pressable>
             <Pressable
               style={[
@@ -192,6 +228,7 @@ const FilterRecentActivity = ({
               >
                 Machine Comments
               </Text>
+              {renderCheck("new_condition")}
             </Pressable>
             <Pressable
               style={[
@@ -219,6 +256,7 @@ const FilterRecentActivity = ({
               >
                 High Scores
               </Text>
+              {renderCheck("new_msx")}
             </Pressable>
             <Pressable
               style={[
@@ -250,6 +288,7 @@ const FilterRecentActivity = ({
               >
                 Location Confirmations
               </Text>
+              {renderCheck("confirm_location")}
             </Pressable>
             <Pressable
               style={[
@@ -281,6 +320,7 @@ const FilterRecentActivity = ({
               >
                 Locations Added
               </Text>
+              {renderCheck("add_location")}
             </Pressable>
             <Pressable
               style={({ pressed }) => [
@@ -311,6 +351,11 @@ const FilterRecentActivity = ({
                   ? `${pendingActivityMachines.length} Machine${pendingActivityMachines.length > 1 ? "s" : ""} Selected`
                   : "Specific Machines"}
               </Text>
+              <MaterialCommunityIcons
+                name="chevron-right"
+                size={26}
+                color={specificMachinesSelected ? theme.purple : theme.text3}
+              />
             </Pressable>
             {loggedIn && (
               <Pressable
@@ -343,6 +388,7 @@ const FilterRecentActivity = ({
                 >
                   Saved Locations
                 </Text>
+                {renderCheck("user_faved")}
               </Pressable>
             )}
             {loggedIn && (
@@ -376,10 +422,15 @@ const FilterRecentActivity = ({
                 >
                   Your Activity
                 </Text>
+                {renderCheck("your_activity")}
               </Pressable>
             )}
-            <PbmButton title="Apply Filters" onPress={applyFilters} />
-          </View>
+          </ScrollView>
+          <FilterButtons
+            onClear={clearFilters}
+            onApply={applyFilters}
+            clearDisabled={!hasPendingFilters}
+          />
         </ConfirmationModal>
       )}
       <Pressable
@@ -401,22 +452,23 @@ const getStyles = (theme, deviceWidth) =>
     container: {
       flexDirection: "row",
       alignItems: "center",
-      height: deviceWidth < 325 ? 45 : 55,
+      height: deviceWidth < 325 ? 45 : 48,
       paddingHorizontal: 15,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.indigo4,
-    },
-    containerFirst: {
-      borderTopWidth: 1,
-      borderTopColor: theme.indigo4,
+      marginHorizontal: 15,
+      marginVertical: 4,
+      borderWidth: 1,
+      borderRadius: 10,
     },
     containerNotSelected: {
+      borderColor: theme.theme == "dark" ? theme.base3 : theme.indigo4,
       backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
     },
     containerSelected: {
+      borderColor: theme.theme == "dark" ? theme.base4 : theme.indigo4,
       backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
     },
     titleStyle: {
+      flex: 1,
       fontSize: 17,
     },
     inactiveTitleStyle: {
@@ -436,6 +488,7 @@ const getStyles = (theme, deviceWidth) =>
 FilterRecentActivity.propTypes = {
   query: PropTypes.object,
   user: PropTypes.object,
+  clearActivityFilter: PropTypes.func,
   setSelectedActivitiesFilter: PropTypes.func,
   setActivityMachinesFilter: PropTypes.func,
   addMachineToList: PropTypes.func,
@@ -445,6 +498,7 @@ FilterRecentActivity.propTypes = {
 
 const mapStateToProps = ({ query, user }) => ({ query, user });
 const mapDispatchToProps = (dispatch) => ({
+  clearActivityFilter: () => dispatch(clearActivityFilter()),
   setSelectedActivitiesFilter: (activity) =>
     dispatch(setSelectedActivitiesFilter(activity)),
   setActivityMachinesFilter: (machines) =>

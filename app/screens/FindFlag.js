@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { connect } from "react-redux";
 import {
@@ -15,7 +15,14 @@ import { ThemeContext } from "../theme-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
-import { ConfirmationModal, PbmButton, Text } from "../components";
+import {
+  ConfirmationModal,
+  ListRow,
+  ListRowSeparator,
+  PbmButton,
+  ScrollToTop,
+  Text,
+} from "../components";
 import { flagGroups } from "../utils/flags";
 import flagImages, { getFlagWidth } from "../utils/flagImages";
 import { alertWriteFailed } from "../utils/alertWriteFailed";
@@ -30,6 +37,8 @@ const FindFlag = ({ navigation, route, user }) => {
   const [query, setQuery] = useState("");
   const [pendingFlag, setPendingFlag] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+  const listRef = useRef(null);
 
   const normalize = (str) =>
     str
@@ -49,6 +58,15 @@ const FindFlag = ({ navigation, route, user }) => {
     .filter((group) => group.data.length > 0);
 
   const handleSearch = (text) => setQuery(text);
+
+  const handleScroll = (event) => {
+    setShowScrollToTop(event.nativeEvent.contentOffset.y > 150);
+  };
+
+  const scrollToTop = () => {
+    setShowScrollToTop(false);
+    listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
+  };
 
   const selectFlag = (flag) => {
     Keyboard.dismiss();
@@ -72,45 +90,25 @@ const FindFlag = ({ navigation, route, user }) => {
   };
 
   const renderNoneRow = () => (
-    <Pressable onPress={() => selectFlag({ name: "None", code: null })}>
-      {({ pressed }) => (
-        <View
-          style={[
-            s.row,
-            pressed
-              ? { backgroundColor: theme.base4, opacity: 0.8 }
-              : { backgroundColor: theme.base1 },
-          ]}
-        >
-          <View style={[s.rowFlag, s.rowFlagPlaceholder]} />
-          <Text style={[s.rowName, s.regular]}>None</Text>
-        </View>
-      )}
-    </Pressable>
+    <ListRow
+      title="None"
+      onPress={() => selectFlag({ name: "None", code: null })}
+      left={<View style={[s.rowFlag, s.rowFlagPlaceholder]} />}
+    />
   );
 
-  const renderRow = ({ item, index }) => (
-    <Pressable onPress={() => selectFlag(item)}>
-      {({ pressed }) => (
-        <View
-          style={[
-            s.row,
-            pressed
-              ? { backgroundColor: theme.base4, opacity: 0.8 }
-              : {
-                  backgroundColor: index % 2 === 0 ? theme.base1 : theme.rowAlt,
-                },
-          ]}
-        >
-          <Image
-            source={flagImages[item.code]}
-            style={s.rowFlag}
-            contentFit="cover"
-          />
-          <Text style={[s.rowName, s.regular]}>{item.name}</Text>
-        </View>
-      )}
-    </Pressable>
+  const renderRow = ({ item }) => (
+    <ListRow
+      title={item.name}
+      onPress={() => selectFlag(item)}
+      left={
+        <Image
+          source={flagImages[item.code]}
+          style={s.rowFlag}
+          contentFit="cover"
+        />
+      }
+    />
   );
 
   const renderSectionHeader = ({ section }) => (
@@ -176,15 +174,18 @@ const FindFlag = ({ navigation, route, user }) => {
               name="close-circle"
               size={20}
               color={theme.purple}
-              style={{ position: "absolute", right: 30 }}
+              style={{ position: "absolute", right: 26 }}
             />
           </Pressable>
         )}
       </View>
       <SectionList
         {...keyboardDismissProp}
+        ref={listRef}
+        onScroll={handleScroll}
         sections={sections}
         renderItem={renderRow}
+        ItemSeparatorComponent={ListRowSeparator}
         renderSectionHeader={renderSectionHeader}
         keyExtractor={(item) => item.code}
         ListHeaderComponent={query.length === 0 ? renderNoneRow : null}
@@ -193,6 +194,7 @@ const FindFlag = ({ navigation, route, user }) => {
           paddingBottom: insets.bottom,
         }}
       />
+      <ScrollToTop visible={showScrollToTop} onPress={scrollToTop} />
     </>
   );
 };
@@ -223,7 +225,7 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       paddingLeft: 0,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
     },
     inputStyle: {
       flex: 1,
@@ -238,18 +240,12 @@ const getStyles = (theme) =>
     sectionHeader: {
       backgroundColor: theme.base3,
       paddingVertical: 4,
-      paddingHorizontal: 12,
+      paddingHorizontal: 16,
     },
     sectionHeaderText: {
       fontSize: 12,
       color: theme.text3,
       textTransform: "uppercase",
-    },
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 8,
-      paddingHorizontal: 12,
     },
     rowFlag: {
       width: 30,
@@ -259,11 +255,6 @@ const getStyles = (theme) =>
     },
     rowFlagPlaceholder: {
       backgroundColor: theme.base3,
-    },
-    rowName: {
-      fontSize: 18,
-      color: theme.text,
-      flex: 1,
     },
     confirmFlag: {
       height: 40,

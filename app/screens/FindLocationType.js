@@ -14,7 +14,7 @@ import { ThemeContext } from "../theme-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
-import { Text } from "../components";
+import { CustomIcon, ListRow, ListRowSeparator, Text } from "../components";
 import { invokeCallback } from "../utils/navigationCallbacks";
 
 const FindLocationType = ({
@@ -102,43 +102,27 @@ const FindLocationType = ({
     }
   };
 
-  const renderRow = ({ item, index }) => {
-    const isSelected = multiSelect && selectedIds.includes(item.id);
-    return (
-      <Pressable
-        onPress={() =>
-          multiSelect
-            ? _toggleLocationType(item.id)
-            : _selectLocationType(item.id)
-        }
-      >
-        {({ pressed }) => (
-          <View
-            style={[
-              {
-                padding: 8,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              },
-              pressed
-                ? { backgroundColor: theme.base4, opacity: 0.8 }
-                : {
-                    backgroundColor:
-                      index % 2 === 0 ? theme.base1 : theme.rowAlt,
-                    opacity: 1,
-                  },
-            ]}
-          >
-            <Text style={{ fontSize: 18 }}>{item.name}</Text>
-            {isSelected ? (
-              <MaterialIcons name="cancel" size={18} color="#fd0091" />
-            ) : null}
-          </View>
-        )}
-      </Pressable>
-    );
-  };
+  const renderRow = ({ item }) => (
+    <ListRow
+      title={item.name}
+      selected={multiSelect && selectedIds.includes(item.id)}
+      onPress={() =>
+        multiSelect
+          ? _toggleLocationType(item.id)
+          : _selectLocationType(item.id)
+      }
+      left={
+        <View style={s.typeIcon}>
+          <CustomIcon
+            name={item.icon}
+            type={item.library}
+            size={24}
+            color={theme.theme == "dark" ? theme.pink1 : theme.pink3}
+          />
+        </View>
+      }
+    />
+  );
 
   const _keyExtractor = (locationType) => `${locationType.id}`;
   const keyboardDismissProp =
@@ -153,7 +137,8 @@ const FindLocationType = ({
           display: "flex",
           flexDirection: "row",
           alignItems: "center",
-          marginVertical: 10,
+          marginTop: 10,
+          marginBottom: multiSelect ? 2 : 10,
         }}
       >
         <View style={s.inputContainer}>
@@ -179,7 +164,7 @@ const FindLocationType = ({
               name="close-circle"
               size={20}
               color={theme.purple}
-              style={{ position: "absolute", right: 30 }}
+              style={{ position: "absolute", right: 26 }}
             />
           </Pressable>
         )}
@@ -229,6 +214,7 @@ const FindLocationType = ({
         {...keyboardDismissProp}
         data={selectedLocationTypes}
         renderItem={renderRow}
+        ItemSeparatorComponent={ListRowSeparator}
         keyExtractor={_keyExtractor}
         contentContainerStyle={{
           backgroundColor: theme.base1,
@@ -255,7 +241,7 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       paddingLeft: 0,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
     },
     inputStyle: {
       flex: 1,
@@ -267,10 +253,15 @@ const getStyles = (theme) =>
       includeFontPadding: false,
       textAlignVertical: "center",
     },
+    typeIcon: {
+      width: 32,
+      alignItems: "center",
+      marginRight: 12,
+    },
     multiSelect: {
       alignItems: "center",
-      paddingBottom: 5,
-      backgroundColor: theme.base1,
+      minHeight: 32,
+      backgroundColor: theme.theme == "dark" ? theme.base1 : theme.base2,
     },
   });
 

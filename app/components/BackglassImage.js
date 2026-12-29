@@ -8,7 +8,7 @@ const BackglassImage = ({ width, height, source }) => {
 
   return (
     <View style={{ alignItems: "center" }}>
-      <View style={[s.imageContainer, { width: width + 8 }]}>
+      <View style={[s.imageContainer, { width }]}>
         <Image
           style={{
             width,
@@ -34,10 +34,7 @@ const getStyles = () =>
   StyleSheet.create({
     imageContainer: {
       marginBottom: 20,
-      marginHorizontal: 20,
-      borderWidth: 4,
-      borderColor: "#e7b9f1",
-      borderRadius: 14,
+      marginHorizontal: 16,
       alignItems: "center",
       justifyContent: "center",
     },

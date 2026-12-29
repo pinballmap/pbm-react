@@ -10,6 +10,7 @@ const ConfirmationModal = ({
   visible,
   wide,
   noPad,
+  scrollable,
   loading,
   closeModal,
   title,
@@ -34,6 +35,7 @@ const ConfirmationModal = ({
             wide && { width: "90%", maxWidth: 600 },
             !!title && { paddingTop: 0 },
             noPad && { paddingVertical: 0 },
+            scrollable && { maxHeight: "85%" },
           ]}
         >
           {!!title && (
@@ -116,6 +118,7 @@ ConfirmationModal.propTypes = {
   children: PropTypes.node,
   wide: PropTypes.bool,
   noPad: PropTypes.bool,
+  scrollable: PropTypes.bool,
   loading: PropTypes.bool,
   closeModal: PropTypes.func,
   title: PropTypes.string,

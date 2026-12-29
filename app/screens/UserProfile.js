@@ -1012,7 +1012,7 @@ const getStyles = (theme) =>
       shadowRadius: 3.84,
       elevation: 5,
       overflow: "visible",
-      marginHorizontal: 20,
+      marginHorizontal: 16,
       marginVertical: 6,
     },
     section: {
@@ -1057,7 +1057,7 @@ const getStyles = (theme) =>
       paddingVertical: 10,
       backgroundColor: theme.theme == "dark" ? theme.white : "#efe9f0",
       marginTop: 20,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
       borderRadius: 20,
     },
     username: {
@@ -1078,7 +1078,8 @@ const getStyles = (theme) =>
     statContainer: {
       alignItems: "center",
       backgroundColor: theme.theme == "dark" ? theme.white : "#efe9f0",
-      margin: 20,
+      marginVertical: 20,
+      marginHorizontal: 16,
       paddingTop: 10,
       paddingBottom: 14,
       borderRadius: 20,
@@ -1226,7 +1227,7 @@ const getStyles = (theme) =>
       borderRadius: 25,
       borderColor: theme.theme == "dark" ? theme.base4 : theme.indigo4,
       backgroundColor: theme.white,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
       marginTop: 8,
       marginBottom: 12,
       height: 40,

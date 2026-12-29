@@ -101,6 +101,9 @@ export const removeCommasFromNum = (num) => {
   return num.toString().replace(/,/g, "");
 };
 
+export const getOpdbThumbnail = (url) =>
+  url?.replace(/-medium(\.\w+)$/, "-small$1");
+
 const machineSortNames = new WeakMap();
 
 const getMachineSortNames = (machine) => {
@@ -135,6 +138,19 @@ export const compareMachinesForPicker = (a, b) => {
 
   if (namesA.fullName === namesB.fullName) return 0;
   return namesA.fullName < namesB.fullName ? -1 : 1;
+};
+
+export const getMachineLetterIndexes = (machines) => {
+  const indexes = {};
+  machines.forEach((machine, index) => {
+    const first = getMachineSortNames(machine)
+      .title.normalize("NFD")
+      .charAt(0)
+      .toUpperCase();
+    const letter = /[A-Z]/.test(first) ? first : "#";
+    if (!(letter in indexes)) indexes[letter] = index;
+  });
+  return indexes;
 };
 
 export const alphaSortNameObj = (array, compare = compareMachineNames) => {

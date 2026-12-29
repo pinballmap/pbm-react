@@ -637,7 +637,7 @@ const getStyles = (theme) =>
       padding: 10,
       borderRadius: 15,
       marginVertical: 8,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
       borderWidth: 0,
       backgroundColor: theme.white,
       shadowColor:

@@ -221,7 +221,7 @@ const getStyles = (theme) =>
     containerStyle: {
       borderRadius: 15,
       marginVertical: 12,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
       backgroundColor: theme.white,
       borderColor: "transparent",
       borderWidth: 2,
@@ -323,7 +323,7 @@ const getStyles = (theme) =>
     },
     icon: {
       fontSize: 28,
-      color: theme.theme == "dark" ? theme.pink1 : theme.pink3,
+      color: theme.indigo4,
       marginRight: 1,
     },
     lifeListLink: {

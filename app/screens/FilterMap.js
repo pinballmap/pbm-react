@@ -2,7 +2,13 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 import { connect, useDispatch } from "react-redux";
 import { FlatList, Modal, Pressable, StyleSheet, View } from "react-native";
 import { ThemeContext } from "../theme-context";
-import { ButtonGroup, DropDownButton, Screen, Text } from "../components";
+import {
+  ButtonGroup,
+  DropDownButton,
+  FilterButtons,
+  Screen,
+  Text,
+} from "../components";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import {
   updateNumMachinesSelected,
@@ -520,24 +526,10 @@ const FilterMap = ({
       </Screen>
       {hasFilterSelected ? (
         <View style={[s.bottomTab, s.boxShadow, s.bottomTabBoxShadow]}>
-          <View style={s.bottomTabInner}>
-            <Text
-              maxFontSizeMultiplier={1.5}
-              style={[s.bottomTabClear, s.bold]}
-              onPress={() => dispatch(clearFilters())}
-            >
-              Clear Filters
-            </Text>
-            <View style={[s.bottomTabApplyButton, s.boxShadow]}>
-              <Text
-                maxFontSizeMultiplier={1.5}
-                style={[s.bottomTabApply, s.bold]}
-                onPress={() => goToMap()}
-              >
-                Apply Filters
-              </Text>
-            </View>
-          </View>
+          <FilterButtons
+            onClear={() => dispatch(clearFilters())}
+            onApply={goToMap}
+          />
         </View>
       ) : null}
     </SafeAreaView>
@@ -615,28 +607,6 @@ const getStyles = (theme) =>
       backgroundColor: theme.white,
       width: "100%",
       height: 100,
-      paddingTop: 10,
-    },
-    bottomTabInner: {
-      flexDirection: "row",
-      justifyContent: "space-around",
-      alignItems: "center",
-      height: 50,
-    },
-    bottomTabClear: {
-      textDecorationLine: "underline",
-      fontSize: 16,
-      color: theme.text,
-    },
-    bottomTabApplyButton: {
-      borderRadius: 30,
-      backgroundColor: theme.purple,
-    },
-    bottomTabApply: {
-      paddingVertical: 10,
-      paddingHorizontal: 15,
-      fontSize: 15,
-      color: theme.white,
     },
     yearRangeContainer: {
       flexDirection: "row",

@@ -82,6 +82,25 @@ export const LOCATION_SORT_OPTIONS = [
   },
 ];
 
+export const MACHINE_SORT_OPTIONS = [
+  { key: "alpha", label: "A-Z", shortLabel: "A-Z" },
+  { key: "year_desc", label: "Year (Newest First)", shortLabel: "Newest" },
+  { key: "year_asc", label: "Year (Oldest First)", shortLabel: "Oldest" },
+  { key: "lmx_count_asc", label: "Rarest First", shortLabel: "Rarest" },
+  {
+    key: "lmx_count_desc",
+    label: "Most Common First",
+    shortLabel: "Most Common",
+  },
+  { key: "manufacturer", label: "Manufacturer", shortLabel: "Manufacturer" },
+];
+
+export const LIFE_LIST_SORT_OPTION = {
+  key: "not_in_life_list",
+  label: "Not in Life List First",
+  shortLabel: "Not in Life List",
+};
+
 export const resolveLocationSort = (sortKey, locationTrackingEnabled) =>
   sortKey === LOCATION_SORT_NEAR && !locationTrackingEnabled
     ? "alpha"

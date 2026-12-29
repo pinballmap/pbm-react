@@ -279,6 +279,7 @@ function SuggestLocation({ navigation, location, ...props }) {
   };
 
   const descriptionTooLong = isTooLong(description, MAX_LOCATION_DESCRIPTION);
+  const websiteTooLong = isTooLong(website, MAX_LOCATION_FIELD);
   const missingRequired =
     machineList.length === 0 ||
     locationName?.length === 0 ||
@@ -718,7 +719,11 @@ function SuggestLocation({ navigation, location, ...props }) {
               textContentType="URL"
               autoCapitalize="none"
               value={website}
-              maxLength={MAX_LOCATION_FIELD}
+            />
+            <CharacterCounter
+              text={website}
+              limit={MAX_LOCATION_FIELD}
+              onlyNearLimit
             />
             <Text style={[s.title, s.bold]}>Location Notes</Text>
             <TextInput
@@ -804,11 +809,13 @@ function SuggestLocation({ navigation, location, ...props }) {
             ) : null}
             <PbmButton
               title={
-                descriptionTooLong
-                  ? "Location Notes Too Long"
-                  : isCheckingLocation
-                    ? "Checking..."
-                    : "Review Submission"
+                websiteTooLong
+                  ? "Website Too Long"
+                  : descriptionTooLong
+                    ? "Location Notes Too Long"
+                    : isCheckingLocation
+                      ? "Checking..."
+                      : "Review Submission"
               }
               onPress={reviewSubmission}
               leftIcon={
@@ -819,7 +826,9 @@ function SuggestLocation({ navigation, location, ...props }) {
                   />
                 ) : null
               }
-              disabled={isCheckingLocation || descriptionTooLong}
+              disabled={
+                isCheckingLocation || websiteTooLong || descriptionTooLong
+              }
               margin={{ marginVertical: 30, marginHorizontal: 30 }}
             />
           </KeyboardAwareScrollView>

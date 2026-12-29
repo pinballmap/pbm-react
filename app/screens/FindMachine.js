@@ -9,7 +9,6 @@ import React, {
 import PropTypes from "prop-types";
 import { connect, useDispatch } from "react-redux";
 import {
-  FlatList,
   Keyboard,
   Modal,
   Platform,
@@ -21,7 +20,11 @@ import {
 } from "react-native";
 import { ThemeContext } from "../theme-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import {
+  KeyboardAwareScrollView,
+  useKeyboardState,
+} from "react-native-keyboard-controller";
+import { FlashList } from "@shopify/flash-list";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import {
@@ -35,11 +38,18 @@ import {
 import { fetchLifeListMachineIds } from "../actions/user_actions";
 import {
   ActivityIndicator,
+  ALPHABET_INDEX_WIDTH,
+  AlphabetIndex,
   BackglassImage,
   ButtonGroup,
   CharacterCounter,
-  ConfirmationModal,
+  ListRow,
+  ListRowSeparator,
+  MachineThumbnail,
   PbmButton,
+  ScrollToTop,
+  SortOrderButton,
+  SortOrderModal,
   Text,
   Toast,
   useToast,
@@ -48,36 +58,28 @@ import {
 import Checkbox from "expo-checkbox";
 
 import { alertWriteFailed } from "../utils/alertWriteFailed";
+import {
+  LIFE_LIST_SORT_OPTION,
+  MACHINE_SORT_OPTIONS,
+} from "../utils/constants";
 import { MAX_MACHINE_COMMENT, isTooLong } from "../utils/textLimits";
 import {
   alphaSortNameObj,
   compareMachinesForPicker,
+  getMachineLetterIndexes,
   sortMachinesByLifeListMembership,
   sortMachinesByLmxCount,
   sortMachinesByManufacturer,
   sortMachinesByYear,
 } from "../utils/utilityFunctions";
 
-const FULL_SORT_OPTIONS = [
-  { key: "alpha", label: "Alphabetical" },
-  { key: "year_desc", label: "Year (Newest First)" },
-  { key: "year_asc", label: "Year (Oldest First)" },
-  { key: "lmx_count_asc", label: "Rarest First" },
-  { key: "lmx_count_desc", label: "Most Common First" },
-  { key: "manufacturer", label: "Manufacturer" },
-];
+const MIN_MACHINES_FOR_INDEX = 50;
 
-const SIMPLE_SORT_OPTIONS = [
-  { key: "alpha", label: "Alphabetical" },
-  { key: "year_desc", label: "Year (Newest First)" },
-  { key: "year_asc", label: "Year (Oldest First)" },
-  { key: "manufacturer", label: "Manufacturer" },
-];
+const IndexedRowSeparator = () => <ListRowSeparator marginRight={6} />;
 
-const LIFE_LIST_SORT_OPTION = {
-  key: "not_in_life_list",
-  label: "Not in Life List First",
-};
+const SIMPLE_SORT_OPTIONS = MACHINE_SORT_OPTIONS.filter(
+  ({ key }) => key !== "lmx_count_asc" && key !== "lmx_count_desc",
+);
 
 const applySort = (array, sortOrder, lifeListIdsSet) => {
   const compare = compareMachinesForPicker;
@@ -96,30 +98,8 @@ const applySort = (array, sortOrder, lifeListIdsSet) => {
   return alphaSortNameObj(array, compare);
 };
 
-const getDisplayText = (machine, theme, dimmed = false) => (
-  <Text style={{ fontSize: 18 }}>
-    <Text
-      style={{
-        fontFamily: "Nunito",
-        fontWeight: "700",
-        color: dimmed ? "#9396ad" : theme.text,
-      }}
-    >
-      {machine.name}
-    </Text>
-    <Text
-      style={{
-        fontFamily: "Nunito",
-        fontWeight: "500",
-        color: dimmed ? "#9396ad" : theme.text3,
-      }}
-    >{` (${machine.manufacturer}, ${machine.year})`}</Text>
-  </Text>
-);
-
-const MultiSelectRow = React.memo(
+const MachineRow = React.memo(
   ({
-    index,
     machine,
     onPressItem,
     selected,
@@ -128,36 +108,37 @@ const MultiSelectRow = React.memo(
     onLifeListIconPress,
   }) => {
     const { theme } = useContext(ThemeContext);
-    const backgroundColor = index % 2 === 0 ? theme.base1 : theme.rowAlt;
 
     return (
-      <Pressable
-        onPress={disableSelection ? undefined : () => onPressItem(machine)}
+      <ListRow
+        title={machine.name}
+        subtitle={[machine.manufacturer, machine.year]
+          .filter(Boolean)
+          .join(", ")}
+        selected={selected}
         disabled={disableSelection}
-        style={({ pressed }) => [
-          {
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            padding: 8,
-            justifyContent: "space-between",
-          },
-          pressed && !disableSelection
-            ? { backgroundColor: theme.base4, opacity: 0.8 }
-            : { backgroundColor, opacity: 1 },
-        ]}
-      >
-        <View style={{ flex: 1, flexDirection: "row", alignItems: "center" }}>
-          <View style={{ flex: 1 }}>
-            {getDisplayText(machine, theme, disableSelection)}
-          </View>
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          {inLifeList && (
+        onPress={() => onPressItem(machine)}
+        left={
+          <MachineThumbnail
+            opdbImg={machine.opdb_img}
+            style={{
+              width: 56,
+              height: 42,
+              marginRight: 12,
+              opacity: disableSelection ? 0.5 : 1,
+            }}
+          />
+        }
+        right={
+          inLifeList && (
             <Pressable
               hitSlop={10}
               onPress={onLifeListIconPress}
-              style={{ padding: 4 }}
+              style={{
+                padding: 4,
+                marginLeft: 6,
+                marginRight: selected ? 0 : -8,
+              }}
             >
               <MaterialCommunityIcons
                 name="clipboard-list-outline"
@@ -165,31 +146,22 @@ const MultiSelectRow = React.memo(
                 color={theme.theme === "dark" ? theme.pink1 : theme.pink3}
               />
             </Pressable>
-          )}
-          {selected ? (
-            <MaterialIcons
-              name="cancel"
-              size={18}
-              color="#fd0091"
-              style={{ marginLeft: 6 }}
-            />
-          ) : null}
-        </View>
-      </Pressable>
+          )
+        }
+      />
     );
   },
 );
 
-MultiSelectRow.displayName = "MultiSelectRow";
+MachineRow.displayName = "MachineRow";
 
-MultiSelectRow.propTypes = {
+MachineRow.propTypes = {
   onPressItem: PropTypes.func,
   machine: PropTypes.object,
   selected: PropTypes.bool,
   disableSelection: PropTypes.bool,
   inLifeList: PropTypes.bool,
   onLifeListIconPress: PropTypes.func,
-  index: PropTypes.number,
 };
 
 const FindMachine = ({
@@ -226,14 +198,17 @@ const FindMachine = ({
   const sortOptions = useMemo(() => {
     if (showFullSort) {
       return loggedIn
-        ? [...FULL_SORT_OPTIONS, LIFE_LIST_SORT_OPTION]
-        : FULL_SORT_OPTIONS;
+        ? [...MACHINE_SORT_OPTIONS, LIFE_LIST_SORT_OPTION]
+        : MACHINE_SORT_OPTIONS;
     }
     return SIMPLE_SORT_OPTIONS;
   }, [showFullSort, loggedIn]);
 
   const [sortOrder, setSortOrder] = useState("alpha");
   const [sortModalVisible, setSortModalVisible] = useState(false);
+  const sortLabel = sortOptions.find(
+    (option) => option.key === sortOrder,
+  )?.shortLabel;
 
   const lifeListIdsSet = useMemo(
     () => new Set(lifeListMachineIds),
@@ -289,6 +264,7 @@ const FindMachine = ({
   const [machine, setMachine] = useState({});
   const [condition, setCondition] = useState("");
   const [machinesInView, setMachinesInView] = useState(false);
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
   const [isFetchingMapArea, setIsFetchingMapArea] = useState(false);
   const [icEnabled, setIcEnabled] = useState(undefined);
   const [showLifeListConfirmModal, setShowLifeListConfirmModal] =
@@ -380,6 +356,7 @@ const FindMachine = ({
   const toggleViewMachinesInMapArea = (idx) => {
     const inView = idx === 1;
     if (inView === machinesInView) return;
+    setShowScrollToTop(false);
     if (inView) {
       setIsFetchingMapArea(true);
       dispatch(getMapAreaMachineIds()).then(() => {
@@ -463,28 +440,8 @@ const FindMachine = ({
   );
 
   const renderRow = useCallback(
-    ({ item, index }) => {
-      const backgroundColor = index % 2 === 0 ? theme.base1 : theme.rowAlt;
-      return (
-        <Pressable onPress={() => setSelected(item)}>
-          {({ pressed }) => (
-            <View
-              style={[
-                { padding: 8 },
-                pressed
-                  ? { backgroundColor: theme.base4, opacity: 0.8 }
-                  : { backgroundColor, opacity: 1 },
-              ]}
-            >
-              <Text style={{ fontSize: 18 }}>
-                {getDisplayText(item, theme)}
-              </Text>
-            </View>
-          )}
-        </Pressable>
-      );
-    },
-    [theme, setSelected],
+    ({ item }) => <MachineRow machine={item} onPressItem={setSelected} />,
+    [setSelected],
   );
 
   const handleLifeListIconPress = useCallback(
@@ -493,17 +450,16 @@ const FindMachine = ({
   );
 
   const renderMultiSelectRow = useCallback(
-    ({ item, index }) => {
+    ({ item }) => {
       const inLifeList = lifeListIdsSet.has(item.id);
       return (
-        <MultiSelectRow
+        <MachineRow
           machine={item}
           onPressItem={multiSelect ? onPressMultiSelect : setSelected}
           selected={multiSelect && !!machineList.find((m) => m.id === item.id)}
           disableSelection={!!route.params?.lifeListUserId && inLifeList}
           inLifeList={showLifeListBadge && inLifeList}
           onLifeListIconPress={handleLifeListIconPress}
-          index={index}
         />
       );
     },
@@ -521,6 +477,39 @@ const FindMachine = ({
 
   const keyExtractor = (m) => `${m.id}`;
 
+  const listRef = useRef(null);
+  const keyboardVisible = useKeyboardState((state) => state.isVisible);
+  const hasIndex =
+    sortOrder === "alpha" &&
+    query.length === 0 &&
+    machines.length >= MIN_MACHINES_FOR_INDEX;
+  const showIndex = hasIndex && !keyboardVisible;
+  const letterIndexes = useMemo(
+    () => (hasIndex ? getMachineLetterIndexes(machines) : {}),
+    [hasIndex, machines],
+  );
+  const letters = useMemo(
+    () => Object.keys(letterIndexes).sort(),
+    [letterIndexes],
+  );
+
+  const handleScroll = (event) => {
+    setShowScrollToTop(event.nativeEvent.contentOffset.y > 150);
+  };
+
+  const scrollToTop = () => {
+    setShowScrollToTop(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+
+  const scrollToLetter = (letter) => {
+    const index = letterIndexes[letter];
+    if (index === 0) {
+      return listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+    return listRef.current?.scrollToIndex({ index, animated: false });
+  };
+
   const selectedIdx = machinesInView ? 1 : 0;
   const keyboardDismissProp =
     Platform.OS === "ios"
@@ -528,12 +517,15 @@ const FindMachine = ({
       : { onScrollBeginDrag: Keyboard.dismiss };
 
   const { opdb_img, opdb_img_height, opdb_img_width } = machine;
-  const opdb_resized = opdb_img_width - (deviceWidth - 48);
+  const opdb_resized = opdb_img_width - (deviceWidth - 32);
   const opdb_img_height_calc =
-    (deviceWidth - 48) * (opdb_img_height / opdb_img_width);
+    (deviceWidth - 32) * (opdb_img_height / opdb_img_width);
   const opdbImgHeight =
     opdb_resized > 0 ? opdb_img_height_calc : opdb_img_height;
-  const opdbImgWidth = opdb_resized > 0 ? deviceWidth - 48 : opdb_img_width;
+  const opdbImgWidth = opdb_resized > 0 ? deviceWidth - 32 : opdb_img_width;
+  const machineManYear = [machine.manufacturer, machine.year]
+    .filter(Boolean)
+    .join(", ");
   const alreadyAtLocation = !!location.location.location_machine_xrefs?.some(
     (lmx) => lmx.machine_id === machine.id,
   );
@@ -557,7 +549,12 @@ const FindMachine = ({
                 <Text style={[s.modalTitle, s.regular]}>
                   <Text style={[s.modalMachineName, s.bold]}>
                     {machine.name}
-                  </Text>{" "}
+                  </Text>
+                  {!!machineManYear && (
+                    <Text style={[s.modalMachineName, s.medium]}>
+                      {` (${machineManYear})`}
+                    </Text>
+                  )}{" "}
                   is already listed at{" "}
                   <Text style={[s.modalLocationName, s.semiBold]}>
                     {location.location.name}
@@ -568,7 +565,12 @@ const FindMachine = ({
                   Add{" "}
                   <Text style={[s.modalMachineName, s.bold]}>
                     {machine.name}
-                  </Text>{" "}
+                  </Text>
+                  {!!machineManYear && (
+                    <Text style={[s.modalMachineName, s.medium]}>
+                      {` (${machineManYear})`}
+                    </Text>
+                  )}{" "}
                   to{" "}
                   <Text style={[s.modalLocationName, s.semiBold]}>
                     {location.location.name}
@@ -679,55 +681,20 @@ const FindMachine = ({
           </View>
         </View>
       </Modal>
-      <ConfirmationModal
+      <SortOrderModal
         visible={sortModalVisible}
         closeModal={() => setSortModalVisible(false)}
-        title="Change Sort Order"
-      >
-        {sortOptions.map((option, index) => {
-          const isSelected = option.key === sortOrder;
-          return (
-            <Pressable
-              key={option.key}
-              onPress={() => {
-                setSortOrder(option.key);
-                setSortModalVisible(false);
-              }}
-              style={({ pressed }) => [
-                s.sortModalItem,
-                index === 0 && s.sortModalItemFirst,
-                isSelected && s.sortModalItemSelected,
-                isSelected && s.bold,
-                pressed && s.sortModalItemPressed,
-              ]}
-            >
-              <Text
-                maxFontSizeMultiplier={1.3}
-                style={[
-                  s.sortModalItemText,
-                  s.medium,
-                  isSelected && s.sortModalItemTextSelected,
-                ]}
-              >
-                {option.label}
-              </Text>
-              {isSelected && (
-                <MaterialCommunityIcons
-                  name="check"
-                  size={18}
-                  color={theme.text2}
-                />
-              )}
-            </Pressable>
-          );
-        })}
-      </ConfirmationModal>
+        options={sortOptions}
+        selectedKey={sortOrder}
+        onSelect={setSortOrder}
+      />
       <View
         style={{
           display: "flex",
           flexDirection: "row",
           alignItems: "center",
-          marginVertical: 10,
+          marginTop: 10,
+          marginBottom: multiSelect || showSort ? 2 : 10,
         }}
       >
         <View style={s.inputContainer}>
@@ -752,89 +719,99 @@ const FindMachine = ({
               name="close-circle"
               size={20}
               color={theme.purple}
-              style={{ position: "absolute", right: 30 }}
+              style={{ position: "absolute", right: 26 }}
             />
           </Pressable>
         )}
       </View>
       {multiSelect || showSort ? (
         <View style={s.multiSelectRow}>
-          <View style={s.multiSelectSpacer} />
-          <View style={s.multiSelectCenterGroup}>
-            {multiSelect &&
-              (machineList.length === 0 ? (
-                <Text style={{ color: theme.purple2 }}>
-                  0 machines selected
-                </Text>
-              ) : (
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <Text style={{ color: theme.purple2 }}>{`${
-                    machineList.length
-                  } machine${machineList.length > 1 ? "s" : ""} selected`}</Text>
-                  <Pressable
-                    onPress={() => machineList.forEach(removeMachineFromList)}
-                    style={{ marginLeft: 8 }}
-                  >
-                    <MaterialIcons name="cancel" size={18} color="#fd0091" />
-                  </Pressable>
-                </View>
-              ))}
-          </View>
-          <View style={s.multiSelectRightGroup}>
-            {showSort && (
+          <View style={s.multiSelectLeftGroup}>
+            {multiSelect && (
+              <Text style={{ color: theme.purple2 }}>
+                {`${machineList.length} selected`}
+              </Text>
+            )}
+            {multiSelect && machineList.length > 0 && (
               <Pressable
-                hitSlop={10}
-                style={({ pressed }) => [
-                  s.sortIcon,
-                  pressed && { opacity: 0.5 },
-                ]}
-                onPress={() => setSortModalVisible(true)}
+                onPress={() => machineList.forEach(removeMachineFromList)}
+                style={{ marginLeft: 8 }}
               >
-                <MaterialCommunityIcons
-                  name="sort-variant"
-                  color={
-                    theme.theme == "dark" ? theme.purpleLight : theme.purple
-                  }
-                  size={24}
-                />
+                <MaterialIcons name="cancel" size={18} color="#fd0091" />
               </Pressable>
             )}
           </View>
+          {showSort && (
+            <SortOrderButton
+              label={sortLabel}
+              onPress={() => setSortModalVisible(true)}
+            />
+          )}
         </View>
       ) : null}
       {isFetchingMapArea ? (
         <ActivityIndicator />
       ) : (
-        <FlatList
-          {...keyboardDismissProp}
-          keyboardShouldPersistTaps="always"
-          data={machines}
-          ListHeaderComponent={
-            isFiltering ? (
-              <View style={{ paddingTop: 5, backgroundColor: theme.base1 }}>
-                <ButtonGroup
-                  maxFontSizeMultiplier={1.3}
-                  onPress={toggleViewMachinesInMapArea}
-                  selectedIndex={selectedIdx}
-                  buttons={["All Machines", "Only in Map Area"]}
-                />
-              </View>
-            ) : null
-          }
-          extraData={
-            multiSelect || showLifeListBadge
-              ? [machineList, lifeListIdsSet]
-              : undefined
-          }
-          renderItem={
-            multiSelect || showLifeListBadge ? renderMultiSelectRow : renderRow
-          }
-          keyExtractor={keyExtractor}
-          contentContainerStyle={{
-            backgroundColor: theme.base1,
-            paddingBottom: insets.bottom,
-          }}
-        />
+        <View style={{ flex: 1, backgroundColor: theme.base1 }}>
+          <FlashList
+            {...keyboardDismissProp}
+            ref={listRef}
+            onScroll={handleScroll}
+            keyboardShouldPersistTaps="always"
+            data={machines}
+            ListHeaderComponent={
+              isFiltering ? (
+                <View
+                  style={{
+                    paddingTop: 5,
+                    marginRight: hasIndex ? -ALPHABET_INDEX_WIDTH : 0,
+                    backgroundColor: theme.base1,
+                  }}
+                >
+                  <ButtonGroup
+                    maxFontSizeMultiplier={1.3}
+                    onPress={toggleViewMachinesInMapArea}
+                    selectedIndex={selectedIdx}
+                    buttons={["All Machines", "Only in Map Area"]}
+                  />
+                </View>
+              ) : null
+            }
+            extraData={
+              multiSelect || showLifeListBadge
+                ? [machineList, lifeListIdsSet]
+                : undefined
+            }
+            renderItem={
+              multiSelect || showLifeListBadge
+                ? renderMultiSelectRow
+                : renderRow
+            }
+            ItemSeparatorComponent={
+              hasIndex ? IndexedRowSeparator : ListRowSeparator
+            }
+            keyExtractor={keyExtractor}
+            showsVerticalScrollIndicator={!showIndex}
+            maintainVisibleContentPosition={{ disabled: true }}
+            contentContainerStyle={{
+              backgroundColor: theme.base1,
+              paddingBottom: insets.bottom,
+              paddingRight: hasIndex ? ALPHABET_INDEX_WIDTH : 0,
+            }}
+          />
+          <ScrollToTop
+            visible={showScrollToTop}
+            onPress={scrollToTop}
+            style={showIndex ? { right: ALPHABET_INDEX_WIDTH + 16 } : undefined}
+          />
+          {showIndex && (
+            <AlphabetIndex
+              letters={letters}
+              onSelectLetter={scrollToLetter}
+              bottomInset={insets.bottom}
+            />
+          )}
+        </View>
       )}
       <Toast message={toastMessage} />
     </>
@@ -869,7 +846,7 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       paddingLeft: 0,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
     },
     inputStyle: {
       flex: 1,
@@ -900,24 +877,15 @@ const getStyles = (theme) =>
     },
     multiSelectRow: {
       flexDirection: "row",
+      justifyContent: "space-between",
       alignItems: "center",
+      minHeight: 32,
       paddingHorizontal: 20,
       backgroundColor: theme.theme == "dark" ? theme.base1 : theme.base2,
     },
-    multiSelectSpacer: {
-      flex: 1,
-    },
-    multiSelectCenterGroup: {
+    multiSelectLeftGroup: {
       flexDirection: "row",
-      justifyContent: "center",
       alignItems: "center",
-    },
-    multiSelectRightGroup: {
-      flex: 1,
-      alignItems: "flex-end",
-    },
-    sortIcon: {
-      padding: 4,
     },
     boxShadow: {
       shadowColor:
@@ -930,33 +898,6 @@ const getStyles = (theme) =>
       shadowRadius: 3.84,
       elevation: 5,
       overflow: "visible",
-    },
-    sortModalItem: {
-      height: 48,
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.indigo4,
-      backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
-    },
-    sortModalItemFirst: {
-      borderTopWidth: 1,
-      borderTopColor: theme.indigo4,
-    },
-    sortModalItemPressed: {
-      backgroundColor: theme.base3,
-    },
-    sortModalItemSelected: {
-      backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
-    },
-    sortModalItemText: {
-      fontSize: 16,
-      color: theme.text,
-    },
-    sortModalItemTextSelected: {
-      color: theme.text2,
     },
     modalTitle: {
       textAlign: "center",

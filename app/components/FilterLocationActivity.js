@@ -1,8 +1,9 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { connect } from "react-redux";
 import {
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -12,11 +13,15 @@ import MaterialCommunityIcons from "@react-native-vector-icons/material-design-i
 import Entypo from "@react-native-vector-icons/entypo/static";
 import FontAwesome6 from "@react-native-vector-icons/fontawesome6/static";
 import ConfirmationModal from "./ConfirmationModal";
-import { setSelectedLocationActivitiesFilter } from "../actions";
+import {
+  clearLocationActivityFilter,
+  setSelectedLocationActivitiesFilter,
+} from "../actions";
 import { ThemeContext } from "../theme-context";
-import PbmButton from "./PbmButton";
+import FilterButtons from "./FilterButtons";
 
 const FilterLocationActivity = ({
+  clearLocationActivityFilter,
   setSelectedLocationActivitiesFilter,
   query,
   user,
@@ -28,11 +33,14 @@ const FilterLocationActivity = ({
 
   const [showModal, setShowModal] = useState(false);
   const [pendingActivities, setPendingActivities] = useState([]);
+  const [clearPressed, setClearPressed] = useState(false);
+  const scrollRef = useRef(null);
 
   const { selectedLocationActivities = [] } = query;
 
   const openModal = () => {
     setPendingActivities(selectedLocationActivities);
+    setClearPressed(false);
     setShowModal(true);
   };
 
@@ -50,6 +58,26 @@ const FilterLocationActivity = ({
     setShowModal(false);
   };
 
+  const hasAppliedFilters = selectedLocationActivities.length > 0;
+  const hasPendingFilters = pendingActivities.length > 0;
+
+  const clearFilters = () => {
+    setPendingActivities([]);
+    setClearPressed(true);
+  };
+
+  const closeModal = () => {
+    if (hasAppliedFilters && (clearPressed || !hasPendingFilters)) {
+      clearLocationActivityFilter();
+    }
+    setShowModal(false);
+  };
+
+  const renderCheck = (activity) =>
+    pendingActivities.includes(activity) && (
+      <MaterialCommunityIcons name="check" size={22} color={theme.purple} />
+    );
+
   return (
     <View>
       <Pressable
@@ -61,14 +89,20 @@ const FilterLocationActivity = ({
       </Pressable>
       {showModal && (
         <ConfirmationModal
-          closeModal={() => setShowModal(false)}
+          closeModal={closeModal}
           title="Filter Location Activity"
+          scrollable
         >
-          <View>
+          <ScrollView
+            ref={scrollRef}
+            alwaysBounceVertical={false}
+            onContentSizeChange={() =>
+              scrollRef.current?.flashScrollIndicators()
+            }
+          >
             <Pressable
               style={[
                 s.container,
-                s.containerFirst,
                 pendingActivities.find((activity) => activity === "new_lmx")
                   ? s.containerSelected
                   : s.containerNotSelected,
@@ -92,6 +126,7 @@ const FilterLocationActivity = ({
               >
                 Added Machines
               </Text>
+              {renderCheck("new_lmx")}
             </Pressable>
             <Pressable
               style={[
@@ -123,6 +158,7 @@ const FilterLocationActivity = ({
               >
                 Removed Machines
               </Text>
+              {renderCheck("remove_machine")}
             </Pressable>
             <Pressable
               style={[
@@ -154,6 +190,7 @@ const FilterLocationActivity = ({
               >
                 Machine Comments
               </Text>
+              {renderCheck("new_condition")}
             </Pressable>
             <Pressable
               style={[
@@ -181,6 +218,7 @@ const FilterLocationActivity = ({
               >
                 High Scores
               </Text>
+              {renderCheck("new_msx")}
             </Pressable>
             <Pressable
               style={[
@@ -212,6 +250,7 @@ const FilterLocationActivity = ({
               >
                 Location Confirmations
               </Text>
+              {renderCheck("confirm_location")}
             </Pressable>
             <Pressable
               style={[
@@ -243,6 +282,7 @@ const FilterLocationActivity = ({
               >
                 Location added
               </Text>
+              {renderCheck("add_location")}
             </Pressable>
             {loggedIn && (
               <Pressable
@@ -275,10 +315,15 @@ const FilterLocationActivity = ({
                 >
                   Your Activity
                 </Text>
+                {renderCheck("your_activity")}
               </Pressable>
             )}
-            <PbmButton title="Apply Filters" onPress={applyFilters} />
-          </View>
+          </ScrollView>
+          <FilterButtons
+            onClear={clearFilters}
+            onApply={applyFilters}
+            clearDisabled={!hasPendingFilters}
+          />
         </ConfirmationModal>
       )}
     </View>
@@ -294,19 +339,19 @@ const getStyles = (theme, deviceWidth) =>
     container: {
       flexDirection: "row",
       alignItems: "center",
-      height: deviceWidth < 325 ? 45 : 55,
+      height: deviceWidth < 325 ? 45 : 48,
       paddingHorizontal: 15,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.indigo4,
-    },
-    containerFirst: {
-      borderTopWidth: 1,
-      borderTopColor: theme.indigo4,
+      marginHorizontal: 15,
+      marginVertical: 4,
+      borderWidth: 1,
+      borderRadius: 10,
     },
     containerNotSelected: {
+      borderColor: theme.theme == "dark" ? theme.base3 : theme.indigo4,
       backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
     },
     containerSelected: {
+      borderColor: theme.theme == "dark" ? theme.base4 : theme.indigo4,
       backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
     },
     shadow: {
@@ -321,6 +366,7 @@ const getStyles = (theme, deviceWidth) =>
       textShadowRadius: 3.84,
     },
     titleStyle: {
+      flex: 1,
       fontSize: 17,
     },
     inactiveTitleStyle: {
@@ -344,11 +390,13 @@ const getStyles = (theme, deviceWidth) =>
 FilterLocationActivity.propTypes = {
   query: PropTypes.object,
   user: PropTypes.object,
+  clearLocationActivityFilter: PropTypes.func,
   setSelectedLocationActivitiesFilter: PropTypes.func,
 };
 
 const mapStateToProps = ({ query, user }) => ({ query, user });
 const mapDispatchToProps = (dispatch) => ({
+  clearLocationActivityFilter: () => dispatch(clearLocationActivityFilter()),
   setSelectedLocationActivitiesFilter: (activity) =>
     dispatch(setSelectedLocationActivitiesFilter(activity)),
 });

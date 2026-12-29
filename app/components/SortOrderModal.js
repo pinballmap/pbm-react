@@ -23,7 +23,7 @@ const SortOrderModal = ({
       closeModal={closeModal}
       title="Change Sort Order"
     >
-      {options.map((option, index) => {
+      {options.map((option) => {
         const isSelected = option.key === selectedKey;
         return (
           <Pressable
@@ -34,7 +34,6 @@ const SortOrderModal = ({
             }}
             style={({ pressed }) => [
               s.item,
-              index === 0 && s.itemFirst,
               isSelected && s.itemSelected,
               pressed && s.itemPressed,
             ]}
@@ -53,7 +52,7 @@ const SortOrderModal = ({
             {isSelected && (
               <MaterialCommunityIcons
                 name="check"
-                size={18}
+                size={22}
                 color={theme.text2}
               />
             )}
@@ -65,19 +64,29 @@ const SortOrderModal = ({
   );
 };
 
-export const SortOrderButton = ({ onPress }) => {
+export const SortOrderButton = ({ onPress, label }) => {
   const { theme } = useContext(ThemeContext);
+  const s = getStyles(theme);
   return (
     <Pressable
       hitSlop={10}
       onPress={onPress}
-      style={({ pressed }) => pressed && { opacity: 0.5 }}
+      style={({ pressed }) => [s.sortButton, pressed && { opacity: 0.5 }]}
     >
       <MaterialCommunityIcons
         name="sort-variant"
         color={theme.theme == "dark" ? theme.purpleLight : theme.purple}
         size={24}
       />
+      {!!label && (
+        <Text
+          maxFontSizeMultiplier={1.3}
+          numberOfLines={1}
+          style={[s.sortButtonText, s.semiBold]}
+        >
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 };
@@ -88,9 +97,22 @@ const getStyles = (theme) =>
       fontFamily: "Nunito",
       fontWeight: "500",
     },
+    semiBold: {
+      fontFamily: "Nunito",
+      fontWeight: "600",
+    },
     bold: {
       fontFamily: "Nunito",
       fontWeight: "700",
+    },
+    sortButton: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    sortButtonText: {
+      marginLeft: 4,
+      fontSize: 14,
+      color: theme.theme == "dark" ? theme.purpleLight : theme.purple,
     },
     item: {
       height: 48,
@@ -98,14 +120,15 @@ const getStyles = (theme) =>
       justifyContent: "space-between",
       alignItems: "center",
       paddingHorizontal: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.theme == "dark" ? theme.base3 : theme.indigo4,
-    },
-    itemFirst: {
-      borderTopWidth: 1,
-      borderTopColor: theme.theme == "dark" ? theme.base3 : theme.indigo4,
+      marginHorizontal: 15,
+      marginVertical: 4,
+      borderWidth: 1,
+      borderRadius: 10,
+      borderColor: theme.theme == "dark" ? theme.base3 : theme.indigo4,
+      backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
     },
     itemSelected: {
+      borderColor: theme.theme == "dark" ? theme.base4 : theme.indigo4,
       backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
     },
     itemPressed: {
@@ -130,6 +153,7 @@ SortOrderModal.propTypes = {
 };
 
 SortOrderButton.propTypes = {
+  label: PropTypes.string,
   onPress: PropTypes.func,
 };
 

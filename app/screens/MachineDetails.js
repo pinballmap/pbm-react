@@ -117,12 +117,12 @@ const MachineDetails = ({
   } = machineDetails;
   const matchplayUrl =
     opdb_id && `https://app.matchplay.events/opdb/entries/${opdb_id}`;
-  const opdb_resized = opdb_img_width - (deviceWidth - 48);
+  const opdb_resized = opdb_img_width - (deviceWidth - 32);
   const opdb_img_height_calc =
-    (deviceWidth - 48) * (opdb_img_height / opdb_img_width);
+    (deviceWidth - 32) * (opdb_img_height / opdb_img_width);
   const opdbImgHeight =
     opdb_resized > 0 ? opdb_img_height_calc : opdb_img_height;
-  const opdbImgWidth = opdb_resized > 0 ? deviceWidth - 48 : opdb_img_width;
+  const opdbImgWidth = opdb_resized > 0 ? deviceWidth - 32 : opdb_img_width;
   const machineNameMargin = headerHeight;
   const modalTopPadding =
     insets.top -
@@ -554,7 +554,7 @@ const MachineDetails = ({
             {year && manufacturer ? (
               <Text
                 style={[s.machineManYear, s.medium]}
-              >{`(${manufacturer}, ${year})`}</Text>
+              >{`${manufacturer}, ${year}`}</Text>
             ) : null}
             <Text style={[s.locationName, s.semiBold]}>{location.name}</Text>
           </View>
@@ -596,7 +596,7 @@ const MachineDetails = ({
             >
               <View
                 style={{
-                  width: deviceWidth - 60,
+                  width: deviceWidth - 52,
                   flexDirection: "row",
                   alignItems: "center",
                 }}
@@ -606,7 +606,7 @@ const MachineDetails = ({
                     marginRight: 10,
                     display: "flex",
                     flexDirection: "column",
-                    width: deviceWidth - 240,
+                    width: deviceWidth - 232,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
@@ -1049,8 +1049,8 @@ const getStyles = (theme) =>
     },
     machineManYear: {
       textAlign: "center",
-      fontSize: 20,
-      color: theme.theme === "dark" ? theme.pink1 : theme.purple,
+      fontSize: 16,
+      color: theme.text3,
     },
     locationName: {
       marginTop: 10,
@@ -1163,7 +1163,7 @@ const getStyles = (theme) =>
     containerStyle: {
       borderRadius: 15,
       marginBottom: 20,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
       borderWidth: 0,
       backgroundColor: theme.theme == "dark" ? theme.base2 : theme.base3,
     },

@@ -14,7 +14,7 @@ import { ThemeContext } from "../theme-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
-import { Text } from "../components";
+import { ListRow, ListRowSeparator, ScrollToTop, Text } from "../components";
 import { invokeCallback } from "../utils/navigationCallbacks";
 
 const FindManufacturer = ({
@@ -34,6 +34,8 @@ const FindManufacturer = ({
   const [filteredManufacturers, setFilteredManufacturers] =
     useState(allManufacturers);
   const [query, setQuery] = useState("");
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+  const listRef = useRef(null);
   const [selectedManufacturers, setSelectedManufacturers] = useState(
     route.params?.selectedManufacturers || [],
   );
@@ -96,37 +98,22 @@ const FindManufacturer = ({
     }
   };
 
-  const renderRow = ({ item, index }) => {
-    const isSelected = selectedManufacturers.includes(item);
-    return (
-      <Pressable onPress={() => toggleManufacturer(item)}>
-        {({ pressed }) => (
-          <View
-            style={[
-              {
-                padding: 8,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              },
-              pressed
-                ? { backgroundColor: theme.base4, opacity: 0.8 }
-                : {
-                    backgroundColor:
-                      index % 2 === 0 ? theme.base1 : theme.rowAlt,
-                    opacity: 1,
-                  },
-            ]}
-          >
-            <Text style={{ fontSize: 18 }}>{item}</Text>
-            {isSelected ? (
-              <MaterialIcons name="cancel" size={18} color="#fd0091" />
-            ) : null}
-          </View>
-        )}
-      </Pressable>
-    );
+  const handleScroll = (event) => {
+    setShowScrollToTop(event.nativeEvent.contentOffset.y > 150);
   };
+
+  const scrollToTop = () => {
+    setShowScrollToTop(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+
+  const renderRow = ({ item }) => (
+    <ListRow
+      title={item}
+      selected={selectedManufacturers.includes(item)}
+      onPress={() => toggleManufacturer(item)}
+    />
+  );
 
   const keyboardDismissProp =
     Platform.OS === "ios"
@@ -140,7 +127,8 @@ const FindManufacturer = ({
           display: "flex",
           flexDirection: "row",
           alignItems: "center",
-          marginVertical: 10,
+          marginTop: 10,
+          marginBottom: 2,
         }}
       >
         <View style={s.inputContainer}>
@@ -165,7 +153,7 @@ const FindManufacturer = ({
               name="close-circle"
               size={20}
               color={theme.purple}
-              style={{ position: "absolute", right: 30 }}
+              style={{ position: "absolute", right: 26 }}
             />
           </Pressable>
         )}
@@ -189,15 +177,19 @@ const FindManufacturer = ({
       </View>
       <FlatList
         {...keyboardDismissProp}
+        ref={listRef}
+        onScroll={handleScroll}
         keyboardShouldPersistTaps="always"
         data={filteredManufacturers}
         renderItem={renderRow}
+        ItemSeparatorComponent={ListRowSeparator}
         keyExtractor={(item) => item}
         contentContainerStyle={{
           backgroundColor: theme.base1,
           paddingBottom: insets.bottom,
         }}
       />
+      <ScrollToTop visible={showScrollToTop} onPress={scrollToTop} />
     </>
   );
 };
@@ -218,7 +210,7 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       paddingLeft: 0,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
     },
     inputStyle: {
       flex: 1,
@@ -232,8 +224,9 @@ const getStyles = (theme) =>
     },
     multiSelect: {
       alignItems: "center",
-      paddingBottom: 5,
-      backgroundColor: theme.base1,
+      justifyContent: "center",
+      minHeight: 32,
+      backgroundColor: theme.theme == "dark" ? theme.base1 : theme.base2,
     },
   });
 

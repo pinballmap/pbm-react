@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import {
   FlatList,
@@ -13,7 +13,7 @@ import { ThemeContext } from "../theme-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
-import { Text } from "../components";
+import { ListRow, ListRowSeparator, ScrollToTop } from "../components";
 import countries from "../utils/countries";
 import { invokeCallback } from "../utils/navigationCallbacks";
 
@@ -25,6 +25,8 @@ const FindCountry = ({ navigation, route }) => {
 
   const [selectedCountries, setSelectedCountries] = useState(countries);
   const [query, setQuery] = useState("");
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+  const listRef = useRef(null);
 
   const handleSearch = (search = "") => {
     const formattedQuery = search
@@ -52,25 +54,21 @@ const FindCountry = ({ navigation, route }) => {
     navigation.goBack();
   };
 
-  const renderRow = ({ item, index }) => (
-    <Pressable onPress={() => _selectCountry(item.name, item.code)}>
-      {({ pressed }) => (
-        <View
-          style={[
-            { padding: 8 },
-            pressed
-              ? { backgroundColor: theme.base4, opacity: 0.8 }
-              : {
-                  backgroundColor: index % 2 === 0 ? theme.base1 : theme.rowAlt,
-                  opacity: 1,
-                },
-          ]}
-        >
-          <Text style={{ fontSize: 18 }}>{item.name}</Text>
-        </View>
-      )}
-    </Pressable>
+  const renderRow = ({ item }) => (
+    <ListRow
+      title={item.name}
+      onPress={() => _selectCountry(item.name, item.code)}
+    />
   );
+
+  const handleScroll = (event) => {
+    setShowScrollToTop(event.nativeEvent.contentOffset.y > 150);
+  };
+
+  const scrollToTop = () => {
+    setShowScrollToTop(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
   const _keyExtractor = (country) => `${country.code}`;
   const keyboardDismissProp =
@@ -111,21 +109,25 @@ const FindCountry = ({ navigation, route }) => {
               name="close-circle"
               size={20}
               color={theme.purple}
-              style={{ position: "absolute", right: 30 }}
+              style={{ position: "absolute", right: 26 }}
             />
           </Pressable>
         )}
       </View>
       <FlatList
         {...keyboardDismissProp}
+        ref={listRef}
+        onScroll={handleScroll}
         data={selectedCountries}
         renderItem={renderRow}
+        ItemSeparatorComponent={ListRowSeparator}
         keyExtractor={_keyExtractor}
         contentContainerStyle={{
           backgroundColor: theme.base1,
           paddingBottom: insets.bottom,
         }}
       />
+      <ScrollToTop visible={showScrollToTop} onPress={scrollToTop} />
     </>
   );
 };
@@ -146,7 +148,7 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       paddingLeft: 0,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
     },
     inputStyle: {
       flex: 1,

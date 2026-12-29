@@ -31,6 +31,7 @@ import {
   PbmButton,
   ReadMore,
   ScrollToTop,
+  SortOrderButton,
   SortOrderModal,
   Text,
   Toast,
@@ -74,6 +75,8 @@ import MachineCard from "../components/MachineCard";
 import {
   ALL_AGES_AT_TIMES,
   ALL_AGES_YES,
+  LIFE_LIST_SORT_OPTION,
+  MACHINE_SORT_OPTIONS,
   PAYMENT_TYPE_FREE_PLAY,
 } from "../utils/constants";
 import { formatNumWithCommas } from "../utils/utilityFunctions";
@@ -100,24 +103,10 @@ Mapbox.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_PUBLIC);
 
 import { formatDateStr, yearsSince } from "../utils/dateUtils";
 
-const BASE_SORT_OPTIONS = [
-  { key: "alpha", label: "A-Z" },
-  { key: "year_desc", label: "Year (Newest First)" },
-  { key: "year_asc", label: "Year (Oldest First)" },
-  { key: "lmx_count_asc", label: "Rarest First" },
-  { key: "lmx_count_desc", label: "Most Common First" },
-  { key: "manufacturer", label: "Manufacturer" },
-];
-
-const LIFE_LIST_SORT_OPTION = {
-  key: "not_in_life_list",
-  label: "Not in Life List First",
-};
-
 const SQUARE_BUTTON_MAX_FONT_SCALE = 1.2;
 const SQUARE_BUTTON_WIDTH = 80;
 const SQUARE_BUTTON_GAP = 10;
-const SQUARE_BUTTON_STRIP_PADDING = 20;
+const SQUARE_BUTTON_STRIP_PADDING = 16;
 const BASE_ICON_SIZE = 18;
 const MAX_FONT_SCALE = 1.6;
 const SCALE_OFFSET = 2;
@@ -256,10 +245,13 @@ const LocationDetails = (props) => {
   const sortOptions = useMemo(
     () =>
       loggedIn
-        ? [...BASE_SORT_OPTIONS, LIFE_LIST_SORT_OPTION]
-        : BASE_SORT_OPTIONS,
+        ? [...MACHINE_SORT_OPTIONS, LIFE_LIST_SORT_OPTION]
+        : MACHINE_SORT_OPTIONS,
     [loggedIn],
   );
+  const sortLabel = sortOptions.find(
+    (option) => option.key === sortOrder,
+  )?.shortLabel;
 
   const sortedMachines = useMemo(() => {
     const machines = [...machinesAtLocation];
@@ -628,10 +620,12 @@ const LocationDetails = (props) => {
         : m.name,
     );
     await Clipboard.setStringAsync([...header, "", ...machineLines].join("\n"));
-    showToast("Machine list copied!");
+    showToast("Machine list copied to clipboard");
   };
 
   const handleLifeListIconPress = () => showToast("Machine in your Life List");
+  const handleInsiderConnectedIconPress = () =>
+    showToast("Stern Insider Connected enabled");
 
   const scrollToTop = () => {
     listRef.current?.scrollToTop({ animated: true });
@@ -933,7 +927,7 @@ const LocationDetails = (props) => {
             style={[
               s.regular,
               s.fontSize16,
-              { marginLeft: 5, marginBottom: 5, color: theme.timestamp },
+              { marginBottom: 5, color: theme.timestamp },
             ]}
           >
             {address}
@@ -1574,78 +1568,75 @@ const LocationDetails = (props) => {
               <LocationEvents locationId={location.id} />
             )}
           </View>
-          <View style={s.lmxCountRow}>
-            <View style={s.lmxCountSpacer} />
-            <View style={s.lmxCountCenterGroup}>
-              <Text style={[s.lmxCountText, s.bold]}>
-                {sortedMachines.length}{" "}
-                {sortedMachines.length === 1 ? "machine" : "machines"}
-              </Text>
-              {sortedMachines.length > 1 && (
-                <Pressable
-                  style={({ pressed }) => [
-                    s.randomMachineIcon,
-                    pressed && { opacity: 0.5 },
-                  ]}
-                  onPress={() => {
-                    diceRotation.value = withTiming(diceRotation.value + 360, {
-                      duration: 500,
-                      easing: Easing.out(Easing.quad),
-                    });
-                    setRandomMachineName(null);
-                    setRandomMachineModalVisible(true);
-                  }}
-                >
-                  <Animated.View style={diceRotationAnimatedStyle}>
+          <View style={s.lmxCountContainer}>
+            <View style={s.lmxCountRow}>
+              <View style={s.lmxCountSpacer} />
+              <View style={s.lmxCountCenterGroup}>
+                <Text style={[s.lmxCountText, s.bold]}>
+                  {sortedMachines.length}{" "}
+                  {sortedMachines.length === 1 ? "machine" : "machines"}
+                </Text>
+                {sortedMachines.length > 1 && (
+                  <Pressable
+                    style={({ pressed }) => [
+                      s.randomMachineIcon,
+                      pressed && { opacity: 0.5 },
+                    ]}
+                    onPress={() => {
+                      diceRotation.value = withTiming(
+                        diceRotation.value + 360,
+                        {
+                          duration: 500,
+                          easing: Easing.out(Easing.quad),
+                        },
+                      );
+                      setRandomMachineName(null);
+                      setRandomMachineModalVisible(true);
+                    }}
+                  >
+                    <Animated.View style={diceRotationAnimatedStyle}>
+                      <MaterialCommunityIcons
+                        name="dice-multiple-outline"
+                        color={
+                          theme.theme == "dark"
+                            ? theme.purpleLight
+                            : theme.purple
+                        }
+                        size={26}
+                      />
+                    </Animated.View>
+                  </Pressable>
+                )}
+              </View>
+              <View style={s.lmxCountRightGroup}>
+                {sortedMachines.length > 0 && (
+                  <Pressable
+                    hitSlop={10}
+                    style={({ pressed }) => [
+                      s.copyIcon,
+                      pressed && { opacity: 0.5 },
+                    ]}
+                    onPress={copyMachineList}
+                  >
                     <MaterialCommunityIcons
-                      name="dice-multiple-outline"
+                      name="content-copy"
                       color={
                         theme.theme == "dark" ? theme.purpleLight : theme.purple
                       }
                       size={24}
                     />
-                  </Animated.View>
-                </Pressable>
-              )}
+                  </Pressable>
+                )}
+              </View>
             </View>
-            <View style={s.lmxCountRightGroup}>
-              {sortedMachines.length > 0 && (
-                <Pressable
-                  hitSlop={10}
-                  style={({ pressed }) => [
-                    s.sortIcon,
-                    pressed && { opacity: 0.5 },
-                  ]}
-                  onPress={copyMachineList}
-                >
-                  <MaterialCommunityIcons
-                    name="content-copy"
-                    color={
-                      theme.theme == "dark" ? theme.purpleLight : theme.purple
-                    }
-                    size={24}
-                  />
-                </Pressable>
-              )}
-              {sortedMachines.length > 1 && (
-                <Pressable
-                  hitSlop={10}
-                  style={({ pressed }) => [
-                    s.sortIcon,
-                    pressed && { opacity: 0.5 },
-                  ]}
+            {sortedMachines.length > 1 && (
+              <View style={s.sortRow}>
+                <SortOrderButton
+                  label={sortLabel}
                   onPress={() => setSortModalVisible(true)}
-                >
-                  <MaterialCommunityIcons
-                    name="sort-variant"
-                    color={
-                      theme.theme == "dark" ? theme.purpleLight : theme.purple
-                    }
-                    size={24}
-                  />
-                </Pressable>
-              )}
-            </View>
+                />
+              </View>
+            )}
           </View>
           {sortedMachines.length === 0 && (
             <Text style={[s.noMachinesWarningText, s.semiBold]}>
@@ -1673,6 +1664,7 @@ const LocationDetails = (props) => {
                   displayInsiderConnectedBadgePreference
                 }
                 onLifeListIconPress={handleLifeListIconPress}
+                onInsiderConnectedIconPress={handleInsiderConnectedIconPress}
               />
             )}
           </Pressable>
@@ -1959,13 +1951,12 @@ const getStyles = (theme, deviceWidth) =>
       overflow: "visible",
     },
     locationContainer: {
-      marginHorizontal: 15,
+      marginHorizontal: 16,
       marginBottom: 10,
     },
     locationNameContainer: {
       marginTop: 15,
       marginBottom: 5,
-      marginLeft: 5,
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "flex-start",
@@ -1978,7 +1969,6 @@ const getStyles = (theme, deviceWidth) =>
     locationMetaContainer: {
       paddingTop: 0,
       paddingBottom: 0,
-      marginHorizontal: 5,
       flex: 1,
     },
     quickButtonContainer: {
@@ -2105,25 +2095,28 @@ const getStyles = (theme, deviceWidth) =>
       marginLeft: 8,
       marginTop: -2,
     },
+    lmxCountContainer: {
+      marginTop: 10,
+    },
     lmxCountRow: {
       flexDirection: "row",
-      justifyContent: "space-between",
       alignItems: "center",
-      marginTop: 10,
     },
     lmxCountSpacer: {
       flex: 1,
     },
     lmxCountCenterGroup: {
       flexDirection: "row",
-      justifyContent: "center",
       alignItems: "center",
     },
     lmxCountRightGroup: {
       flex: 1,
-      flexDirection: "row",
-      justifyContent: "flex-end",
-      alignItems: "center",
+      alignItems: "flex-end",
+    },
+    sortRow: {
+      alignItems: "flex-end",
+      marginTop: 8,
+      marginBottom: -8,
     },
     noMachinesWarningText: {
       color: theme.red2,
@@ -2131,8 +2124,8 @@ const getStyles = (theme, deviceWidth) =>
       marginTop: 8,
       marginHorizontal: 5,
     },
-    sortIcon: {
-      padding: 4,
+    copyIcon: {
+      paddingVertical: 4,
     },
     lmxCountText: {
       fontSize: 16,
@@ -2251,7 +2244,7 @@ const getStyles = (theme, deviceWidth) =>
     },
     photoStrip: {
       marginVertical: 8,
-      marginHorizontal: -20,
+      marginHorizontal: -16,
     },
     photoStripLoading: {
       marginVertical: 16,
@@ -2259,7 +2252,7 @@ const getStyles = (theme, deviceWidth) =>
       marginLeft: 14,
     },
     photoStripContent: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 16,
       gap: 8,
     },
     photoThumb: {

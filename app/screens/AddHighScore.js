@@ -67,14 +67,14 @@ const AddHighScore = ({ user }) => {
   };
 
   const { opdb_img, opdb_img_height, opdb_img_width } = selectedMachine || {};
-  const opdb_resized = opdb_img_width - (deviceWidth - 48);
+  const opdb_resized = opdb_img_width - (deviceWidth - 32);
   const opdb_img_height_calc =
     opdb_img_width > 0
-      ? (deviceWidth - 48) * (opdb_img_height / opdb_img_width)
+      ? (deviceWidth - 32) * (opdb_img_height / opdb_img_width)
       : 0;
   const opdbImgHeight =
     opdb_resized > 0 ? opdb_img_height_calc : opdb_img_height;
-  const opdbImgWidth = opdb_resized > 0 ? deviceWidth - 48 : opdb_img_width;
+  const opdbImgWidth = opdb_resized > 0 ? deviceWidth - 32 : opdb_img_width;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.base1 }}>

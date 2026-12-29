@@ -10,6 +10,7 @@ import DropDownButton from "./DropDownButton";
 import OptionPickerButton from "./OptionPickerButton";
 import Text from "./PbmText";
 import HyperlinkText from "./HyperlinkText";
+import FilterButtons from "./FilterButtons";
 import FilterRecentActivity from "./FilterRecentActivity";
 import FilterLocationActivity from "./FilterLocationActivity";
 import Search from "./Search";
@@ -38,9 +39,12 @@ import Toast, { useToast } from "./Toast";
 import ScrollToTop from "./ScrollToTop";
 import Pagination from "./Pagination";
 import MachineSummary from "./MachineSummary";
+import MachineThumbnail from "./MachineThumbnail";
 import SortOrderModal, { SortOrderButton } from "./SortOrderModal";
 import FaveCountPill from "./FaveCountPill";
 import CharacterCounter from "./CharacterCounter";
+import ListRow, { ListRowSeparator } from "./ListRow";
+import AlphabetIndex, { ALPHABET_INDEX_WIDTH } from "./AlphabetIndex";
 
 export {
   LocationCard,
@@ -55,6 +59,7 @@ export {
   OptionPickerButton,
   Text,
   HyperlinkText,
+  FilterButtons,
   FilterRecentActivity,
   FilterLocationActivity,
   Search,
@@ -84,8 +89,13 @@ export {
   ScrollToTop,
   Pagination,
   MachineSummary,
+  MachineThumbnail,
   SortOrderModal,
   SortOrderButton,
   FaveCountPill,
   CharacterCounter,
+  ListRow,
+  ListRowSeparator,
+  AlphabetIndex,
+  ALPHABET_INDEX_WIDTH,
 };

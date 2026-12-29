@@ -45,7 +45,7 @@ const OptionPickerButton = ({
         {!!description && (
           <Text style={[s.description, s.regular]}>{description}</Text>
         )}
-        {items.map((item, index) => {
+        {items.map((item) => {
           const isSelected = item.value === selectedValue;
           return (
             <Pressable
@@ -56,7 +56,6 @@ const OptionPickerButton = ({
               }}
               style={({ pressed }) => [
                 s.item,
-                index === 0 && s.itemFirst,
                 isSelected && s.itemSelected,
                 pressed && s.itemPressed,
               ]}
@@ -75,7 +74,7 @@ const OptionPickerButton = ({
               {isSelected && (
                 <MaterialCommunityIcons
                   name="check"
-                  size={18}
+                  size={22}
                   color={theme.text2}
                 />
               )}
@@ -113,16 +112,16 @@ const getStyles = (theme) =>
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      paddingHorizontal: 20,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.indigo4,
+      paddingHorizontal: 16,
+      marginHorizontal: 15,
+      marginVertical: 4,
+      borderWidth: 1,
+      borderRadius: 10,
+      borderColor: theme.theme == "dark" ? theme.base3 : theme.indigo4,
       backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
     },
-    itemFirst: {
-      borderTopWidth: 1,
-      borderTopColor: theme.indigo4,
-    },
     itemSelected: {
+      borderColor: theme.theme == "dark" ? theme.base4 : theme.indigo4,
       backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
     },
     itemPressed: {

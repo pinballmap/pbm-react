@@ -38,7 +38,11 @@ import {
   PAYMENT_TYPE_NO,
   PAYMENT_TYPE_OPTIONS,
 } from "../utils/constants";
-import { MAX_LOCATION_DESCRIPTION, isTooLong } from "../utils/textLimits";
+import {
+  MAX_LOCATION_DESCRIPTION,
+  MAX_LOCATION_FIELD,
+  isTooLong,
+} from "../utils/textLimits";
 
 function EditLocationDetails({ navigation, ...props }) {
   const dispatch = useDispatch();
@@ -74,6 +78,8 @@ function EditLocationDetails({ navigation, ...props }) {
   const descriptionTooLong =
     description !== location.description &&
     isTooLong(description, MAX_LOCATION_DESCRIPTION);
+  const websiteTooLong =
+    website !== location.website && isTooLong(website, MAX_LOCATION_FIELD);
 
   const { locationTypes } = props.locations;
   const { operators } = props.operators;
@@ -266,6 +272,7 @@ function EditLocationDetails({ navigation, ...props }) {
               placeholderTextColor={theme.indigo4}
               autoCapitalize="none"
               autoCorrect={false}
+              maxLength={MAX_LOCATION_FIELD}
             />
             <Text style={[s.title, s.bold]}>Website</Text>
             <TextInput
@@ -278,6 +285,11 @@ function EditLocationDetails({ navigation, ...props }) {
               placeholderTextColor={theme.indigo4}
               autoCapitalize="none"
               autoCorrect={false}
+            />
+            <CharacterCounter
+              text={website}
+              limit={MAX_LOCATION_FIELD}
+              onlyNearLimit
             />
             <Text style={[s.title, s.bold]}>Location Notes</Text>
             <TextInput
@@ -327,12 +339,14 @@ function EditLocationDetails({ navigation, ...props }) {
             />
             <PbmButton
               title={
-                descriptionTooLong
-                  ? "Location Notes Too Long"
-                  : "Review Location Details"
+                websiteTooLong
+                  ? "Website Too Long"
+                  : descriptionTooLong
+                    ? "Location Notes Too Long"
+                    : "Review Location Details"
               }
               onPress={() => setShowEditLocationDetailsModal(true)}
-              disabled={descriptionTooLong}
+              disabled={websiteTooLong || descriptionTooLong}
             />
           </View>
         )}

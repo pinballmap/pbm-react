@@ -14,7 +14,7 @@ import { ThemeContext } from "../theme-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
-import { Text } from "../components";
+import { ListRow, ListRowSeparator, ScrollToTop, Text } from "../components";
 import { invokeCallback } from "../utils/navigationCallbacks";
 
 const FindOperator = ({ navigation, route, operators: { operators = [] } }) => {
@@ -30,10 +30,14 @@ const FindOperator = ({ navigation, route, operators: { operators = [] } }) => {
   ];
   const [selectedOperators, setSelectedOperators] = useState(allOperators);
   const [query, setQuery] = useState("");
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+  const listRef = useRef(null);
   const [selectedId, setSelectedId] = useState(
     route.params?.selectedOperatorId || "",
   );
   const selectedIdRef = useRef(route.params?.selectedOperatorId || "");
+  const selectedOperatorName =
+    operators.find((o) => o.id === selectedId)?.name ?? "1 operator";
 
   const updateSelectedId = (id) => {
     selectedIdRef.current = id;
@@ -81,38 +85,26 @@ const FindOperator = ({ navigation, route, operators: { operators = [] } }) => {
     updateSelectedId("");
   };
 
-  const renderRow = ({ item, index }) => {
+  const renderRow = ({ item }) => {
     const isSelected = isFilterMode && item.id === selectedId;
     return (
-      <Pressable onPress={() => _selectOperator(item.id)}>
-        {({ pressed }) => (
-          <View
-            style={[
-              {
-                padding: 8,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              },
-              pressed
-                ? { backgroundColor: theme.base4, opacity: 0.8 }
-                : {
-                    backgroundColor:
-                      index % 2 === 0 ? theme.base1 : theme.rowAlt,
-                    opacity: 1,
-                  },
-            ]}
-          >
-            <Text style={{ fontSize: 18 }}>{item.name}</Text>
-            {isSelected ? (
-              <Pressable onPress={_clearOperator}>
-                <MaterialIcons name="cancel" size={18} color="#fd0091" />
-              </Pressable>
-            ) : null}
-          </View>
-        )}
-      </Pressable>
+      <ListRow
+        title={item.name}
+        selected={isSelected}
+        onPress={() =>
+          isSelected ? _clearOperator() : _selectOperator(item.id)
+        }
+      />
     );
+  };
+
+  const handleScroll = (event) => {
+    setShowScrollToTop(event.nativeEvent.contentOffset.y > 150);
+  };
+
+  const scrollToTop = () => {
+    setShowScrollToTop(false);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
   };
 
   const _keyExtractor = (operator) => `${operator.id}`;
@@ -128,7 +120,8 @@ const FindOperator = ({ navigation, route, operators: { operators = [] } }) => {
           display: "flex",
           flexDirection: "row",
           alignItems: "center",
-          marginVertical: 10,
+          marginTop: 10,
+          marginBottom: isFilterMode && selectedId ? 2 : 10,
         }}
       >
         <View style={s.inputContainer}>
@@ -154,7 +147,7 @@ const FindOperator = ({ navigation, route, operators: { operators = [] } }) => {
               name="close-circle"
               size={20}
               color={theme.purple}
-              style={{ position: "absolute", right: 30 }}
+              style={{ position: "absolute", right: 26 }}
             />
           </Pressable>
         )}
@@ -162,7 +155,12 @@ const FindOperator = ({ navigation, route, operators: { operators = [] } }) => {
       {isFilterMode && selectedId ? (
         <View style={s.selected}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={{ color: theme.purple2 }}>1 operator selected</Text>
+            <Text
+              numberOfLines={1}
+              style={{ color: theme.purple2, flexShrink: 1 }}
+            >
+              {`Selected: ${selectedOperatorName}`}
+            </Text>
             <Pressable onPress={_clearOperator} style={{ marginLeft: 8 }}>
               <MaterialIcons name="cancel" size={18} color="#fd0091" />
             </Pressable>
@@ -171,14 +169,18 @@ const FindOperator = ({ navigation, route, operators: { operators = [] } }) => {
       ) : null}
       <FlatList
         {...keyboardDismissProp}
+        ref={listRef}
+        onScroll={handleScroll}
         data={selectedOperators}
         renderItem={renderRow}
+        ItemSeparatorComponent={ListRowSeparator}
         keyExtractor={_keyExtractor}
         contentContainerStyle={{
           backgroundColor: theme.base1,
           paddingBottom: insets.bottom,
         }}
       />
+      <ScrollToTop visible={showScrollToTop} onPress={scrollToTop} />
     </>
   );
 };
@@ -199,7 +201,7 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       paddingLeft: 0,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
     },
     inputStyle: {
       flex: 1,
@@ -213,8 +215,10 @@ const getStyles = (theme) =>
     },
     selected: {
       alignItems: "center",
-      paddingBottom: 5,
-      backgroundColor: theme.base1,
+      justifyContent: "center",
+      minHeight: 32,
+      paddingHorizontal: 20,
+      backgroundColor: theme.theme == "dark" ? theme.base1 : theme.base2,
     },
   });
 
