@@ -17,6 +17,7 @@ import {
 } from "react-native-keyboard-controller";
 import {
   ActivityIndicator,
+  CharacterCounter,
   DropDownButton,
   OptionPickerButton,
   PbmButton,
@@ -37,6 +38,7 @@ import {
   PAYMENT_TYPE_NO,
   PAYMENT_TYPE_OPTIONS,
 } from "../utils/constants";
+import { MAX_LOCATION_DESCRIPTION, isTooLong } from "../utils/textLimits";
 
 function EditLocationDetails({ navigation, ...props }) {
   const dispatch = useDispatch();
@@ -68,6 +70,10 @@ function EditLocationDetails({ navigation, ...props }) {
   const { locationType, operator, location, updatingLocationDetails } =
     props.location;
   const { name, location_type_id, operator_id } = location;
+  // The server accepts an old description over the limit if it's unchanged
+  const descriptionTooLong =
+    description !== location.description &&
+    isTooLong(description, MAX_LOCATION_DESCRIPTION);
 
   const { locationTypes } = props.locations;
   const { operators } = props.operators;
@@ -286,6 +292,10 @@ function EditLocationDetails({ navigation, ...props }) {
               placeholderTextColor={theme.indigo4}
               textAlignVertical="top"
             />
+            <CharacterCounter
+              text={description}
+              limit={MAX_LOCATION_DESCRIPTION}
+            />
             <Text style={[s.title, s.bold]}>All Ages?</Text>
             <OptionPickerButton
               title="All Ages?"
@@ -316,8 +326,13 @@ function EditLocationDetails({ navigation, ...props }) {
               onPress={() => goToFindOperator()}
             />
             <PbmButton
-              title={"Review Location Details"}
+              title={
+                descriptionTooLong
+                  ? "Location Notes Too Long"
+                  : "Review Location Details"
+              }
               onPress={() => setShowEditLocationDetailsModal(true)}
+              disabled={descriptionTooLong}
             />
           </View>
         )}

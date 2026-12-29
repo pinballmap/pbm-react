@@ -29,6 +29,7 @@ import { getCurrentLocation, getData, postData } from "../config/request";
 import { reloadMapMarkers, triggerUpdateBounds } from "./locations_actions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { alertWriteFailed } from "../utils/alertWriteFailed";
+import { buildContactMessage } from "../utils/textLimits";
 import { coordsToBounds } from "../utils/utilityFunctions";
 import { retrieveItem, storeItem } from "../config/utils";
 import { Location } from "expo-location/next";
@@ -258,9 +259,6 @@ export const submitMessage =
   (dispatch, getState) => {
     dispatch({ type: SUBMITTING_MESSAGE });
 
-    const messageWithLocationName = locationName
-      ? `${message} \n\n Location Name: ${locationName}`
-      : message;
     const {
       email: user_email,
       authentication_token,
@@ -269,7 +267,7 @@ export const submitMessage =
       locationTrackingServicesEnabled,
     } = getState().user;
     const body = {
-      message: messageWithLocationName,
+      message: buildContactMessage(message, locationName),
       name,
       email,
     };

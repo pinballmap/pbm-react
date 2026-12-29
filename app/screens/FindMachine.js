@@ -37,6 +37,7 @@ import {
   ActivityIndicator,
   BackglassImage,
   ButtonGroup,
+  CharacterCounter,
   ConfirmationModal,
   PbmButton,
   Text,
@@ -47,6 +48,7 @@ import {
 import Checkbox from "expo-checkbox";
 
 import { alertWriteFailed } from "../utils/alertWriteFailed";
+import { MAX_MACHINE_COMMENT, isTooLong } from "../utils/textLimits";
 import {
   alphaSortNameObj,
   compareMachinesForPicker,
@@ -593,6 +595,11 @@ const FindMachine = ({
                     textAlignVertical="top"
                     underlineColorAndroid="transparent"
                   />
+                  <CharacterCounter
+                    text={condition}
+                    limit={MAX_MACHINE_COMMENT}
+                    onlyNearLimit
+                  />
                   {machine.ic_eligible && (
                     <View
                       style={{
@@ -631,7 +638,11 @@ const FindMachine = ({
                   <Text style={{ textAlign: "center" }}>
                     Tip: only add machines that are on the floor.
                   </Text>
-                  <PbmButton title={"Add"} onPress={addMachine} />
+                  <PbmButton
+                    title={"Add"}
+                    onPress={addMachine}
+                    disabled={isTooLong(condition, MAX_MACHINE_COMMENT)}
+                  />
                   <WarningButton title={"Go Back"} onPress={cancelAddMachine} />
                 </>
               )}

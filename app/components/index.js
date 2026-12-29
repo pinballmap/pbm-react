@@ -40,6 +40,7 @@ import Pagination from "./Pagination";
 import MachineSummary from "./MachineSummary";
 import SortOrderModal, { SortOrderButton } from "./SortOrderModal";
 import FaveCountPill from "./FaveCountPill";
+import CharacterCounter from "./CharacterCounter";
 
 export {
   LocationCard,
@@ -86,4 +87,5 @@ export {
   SortOrderModal,
   SortOrderButton,
   FaveCountPill,
+  CharacterCounter,
 };

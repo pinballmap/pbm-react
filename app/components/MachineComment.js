@@ -11,12 +11,18 @@ import {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { ThemeContext } from "../theme-context";
-import { ConfirmationModal, WarningButton, PbmButton } from ".";
+import {
+  CharacterCounter,
+  ConfirmationModal,
+  WarningButton,
+  PbmButton,
+} from ".";
 import UserBadges, { useBadgeIconSize } from "./UserBadges";
 import { deleteCondition, editCondition } from "../actions";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import { formatDate } from "../utils/dateUtils";
+import { MAX_MACHINE_COMMENT, isTooLong } from "../utils/textLimits";
 
 const MachineComment = ({
   commentObj,
@@ -126,10 +132,15 @@ const MachineComment = ({
               ]}
               textAlignVertical="top"
             />
+            <CharacterCounter
+              text={comment}
+              limit={MAX_MACHINE_COMMENT}
+              onlyNearLimit
+            />
             <PbmButton
               title={loading ? "Saving..." : "Save"}
               onPress={onEditPress}
-              disabled={loading}
+              disabled={loading || isTooLong(comment, MAX_MACHINE_COMMENT)}
             />
             <WarningButton
               title={"Cancel"}

@@ -20,6 +20,7 @@ import {
 import { ThemeContext } from "../theme-context";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
 import {
+  CharacterCounter,
   ConfirmationModal,
   DropDownButton,
   NotLoggedIn,
@@ -51,6 +52,11 @@ import {
   PAYMENT_TYPE_NO,
   PAYMENT_TYPE_OPTIONS,
 } from "../utils/constants";
+import {
+  MAX_LOCATION_DESCRIPTION,
+  MAX_LOCATION_FIELD,
+  isTooLong,
+} from "../utils/textLimits";
 
 // Google Places session token: groups autocomplete requests and the following
 // details request into one billed session. Only needs to be unique, not secure.
@@ -272,6 +278,7 @@ function SuggestLocation({ navigation, location, ...props }) {
     }
   };
 
+  const descriptionTooLong = isTooLong(description, MAX_LOCATION_DESCRIPTION);
   const missingRequired =
     machineList.length === 0 ||
     locationName?.length === 0 ||
@@ -587,6 +594,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               minLength={2}
               placeholder="ex. Giovanni's Pizza"
               textInputProps={{
+                maxLength: MAX_LOCATION_FIELD,
                 placeholderTextColor: theme.indigo4,
                 style: [
                   {
@@ -641,6 +649,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               textContentType="streetAddressLine1"
               autoCapitalize="words"
               value={street}
+              maxLength={MAX_LOCATION_FIELD}
             />
             <Text style={[s.title, s.bold]}>City</Text>
             <TextInput
@@ -653,6 +662,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               textContentType="addressCity"
               autoCapitalize="words"
               value={city}
+              maxLength={MAX_LOCATION_FIELD}
             />
             <Text style={[s.title, s.bold]}>State</Text>
             <TextInput
@@ -665,6 +675,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               textContentType="addressState"
               autoCapitalize="characters"
               value={state}
+              maxLength={MAX_LOCATION_FIELD}
             />
             <Text style={[s.title, s.bold]}>Zip Code</Text>
             <TextInput
@@ -676,6 +687,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               placeholderTextColor={theme.indigo4}
               textContentType="postalCode"
               value={zip}
+              maxLength={MAX_LOCATION_FIELD}
             />
             <Text style={[s.title, s.bold]}>Country</Text>
             <DropDownButton
@@ -693,6 +705,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               textContentType="telephoneNumber"
               autoCapitalize="none"
               value={phone}
+              maxLength={MAX_LOCATION_FIELD}
             />
             <Text style={[s.title, s.bold]}>Website</Text>
             <TextInput
@@ -705,6 +718,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               textContentType="URL"
               autoCapitalize="none"
               value={website}
+              maxLength={MAX_LOCATION_FIELD}
             />
             <Text style={[s.title, s.bold]}>Location Notes</Text>
             <TextInput
@@ -722,6 +736,10 @@ function SuggestLocation({ navigation, location, ...props }) {
               }
               placeholderTextColor={theme.indigo4}
               textAlignVertical="top"
+            />
+            <CharacterCounter
+              text={description}
+              limit={MAX_LOCATION_DESCRIPTION}
             />
             <Text style={[s.title, s.bold]}>All Ages?</Text>
             <OptionPickerButton
@@ -785,7 +803,13 @@ function SuggestLocation({ navigation, location, ...props }) {
               </View>
             ) : null}
             <PbmButton
-              title={isCheckingLocation ? "Checking..." : "Review Submission"}
+              title={
+                descriptionTooLong
+                  ? "Location Notes Too Long"
+                  : isCheckingLocation
+                    ? "Checking..."
+                    : "Review Submission"
+              }
               onPress={reviewSubmission}
               leftIcon={
                 isCheckingLocation ? (
@@ -795,7 +819,7 @@ function SuggestLocation({ navigation, location, ...props }) {
                   />
                 ) : null
               }
-              disabled={isCheckingLocation}
+              disabled={isCheckingLocation || descriptionTooLong}
               margin={{ marginVertical: 30, marginHorizontal: 30 }}
             />
           </KeyboardAwareScrollView>

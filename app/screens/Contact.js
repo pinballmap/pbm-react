@@ -6,11 +6,18 @@ import { ThemeContext } from "../theme-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import {
   ActivityIndicator,
+  CharacterCounter,
   ConfirmationModal,
   PbmButton,
   Text,
 } from "../components";
 import { submitMessage, clearMessage } from "../actions";
+import {
+  MAX_CONTACT_MESSAGE,
+  buildContactMessage,
+  isTooLong,
+  textLength,
+} from "../utils/textLimits";
 
 const Contact = ({ submitMessage, clearMessage, navigation, user, route }) => {
   const { theme } = useContext(ThemeContext);
@@ -34,7 +41,14 @@ const Contact = ({ submitMessage, clearMessage, navigation, user, route }) => {
     navigation.goBack();
   };
 
+  // The location name is sent as part of the message
+  const messageLimit =
+    MAX_CONTACT_MESSAGE -
+    textLength(buildContactMessage("", route.params?.locationName));
+
   const _disabled = () => {
+    if (isTooLong(message, messageLimit)) return true;
+
     if (user.loggedIn) {
       if (message) return false;
     } else {
@@ -171,6 +185,7 @@ const Contact = ({ submitMessage, clearMessage, navigation, user, route }) => {
             textAlignVertical="top"
             underlineColorAndroid="transparent"
           />
+          <CharacterCounter text={message} limit={messageLimit} onlyNearLimit />
           <PbmButton title={"Submit"} disabled={_disabled()} onPress={submit} />
         </KeyboardAwareScrollView>
       )}

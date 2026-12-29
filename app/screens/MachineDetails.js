@@ -39,6 +39,7 @@ import {
 import {
   ActivityIndicator,
   BackglassImage,
+  CharacterCounter,
   ConfirmationModal,
   LoginRequiredModal,
   MachineComment,
@@ -61,6 +62,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { formatDate } from "../utils/dateUtils";
+import { MAX_MACHINE_COMMENT, isTooLong } from "../utils/textLimits";
 
 const MachineDetails = ({
   location: locationProp,
@@ -387,6 +389,11 @@ const MachineDetails = ({
                 placeholderTextColor={theme.indigo4}
                 textAlignVertical="top"
               />
+              <CharacterCounter
+                text={conditionText}
+                limit={MAX_MACHINE_COMMENT}
+                onlyNearLimit
+              />
               {(!!location.operator_email_opt_in ||
                 !!location.operator_phone_opt_in) && (
                 <View style={[s.margin4, s.operatorContactContainer]}>
@@ -461,7 +468,11 @@ const MachineDetails = ({
               </Text>
               <PbmButton
                 title={saving ? "Saving..." : "Add Comment"}
-                disabled={saving || conditionText.length === 0}
+                disabled={
+                  saving ||
+                  conditionText.length === 0 ||
+                  isTooLong(conditionText, MAX_MACHINE_COMMENT)
+                }
                 onPress={() => addCondition(curLmx.id)}
               />
               <WarningButton

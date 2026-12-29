@@ -99,12 +99,11 @@ const getStyles = (theme) =>
       alignItems: "center",
       paddingHorizontal: 16,
       borderBottomWidth: 1,
-      borderBottomColor: theme.indigo4,
-      backgroundColor: theme.theme == "dark" ? theme.white : theme.base2,
+      borderBottomColor: theme.theme == "dark" ? theme.base3 : theme.indigo4,
     },
     itemFirst: {
       borderTopWidth: 1,
-      borderTopColor: theme.indigo4,
+      borderTopColor: theme.theme == "dark" ? theme.base3 : theme.indigo4,
     },
     itemSelected: {
       backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
