@@ -103,6 +103,11 @@ const favoritesFragment = (query) => {
   return "your saved locations";
 };
 
+const lifeListFragment = (query) => {
+  if (!query.notInLifeListFilter) return null;
+  return "a machine not in your life list";
+};
+
 export const buildFilterSummary = ({
   query,
   machines = [],
@@ -121,6 +126,7 @@ export const buildFilterSummary = ({
     paymentTypeFragment(query),
     operatorFragment(query, operators),
     favoritesFragment(query),
+    lifeListFragment(query),
   ].filter(Boolean);
 
   if (fragments.length === 0) return null;

@@ -20,6 +20,8 @@ import {
   SET_OPDB_ID_FILTER,
   SET_ALL_AGES_FILTER,
   SET_PAYMENT_TYPE_FILTER,
+  SET_NOT_IN_LIFE_LIST_FILTER,
+  LOG_OUT,
   CLEAR_SEARCH_BAR_TEXT,
   SET_SEARCH_BAR_TEXT,
   SET_ACTIVITY_MACHINE_FILTER,
@@ -56,6 +58,7 @@ export const initialState = {
   opdbIdFilter: [],
   allAgesFilter: false,
   paymentTypeFilter: false,
+  notInLifeListFilter: false,
   searchBarText: "",
   triggerUpdateBounds: false,
 };
@@ -171,6 +174,7 @@ export default (state = initialState, action) => {
         opdbIdFilter: [],
         allAgesFilter: false,
         paymentTypeFilter: false,
+        notInLifeListFilter: false,
       };
     case SET_IC_FILTER:
       return {
@@ -280,6 +284,17 @@ export default (state = initialState, action) => {
       return {
         ...state,
         paymentTypeFilter: action.paymentTypeFilter,
+      };
+    case SET_NOT_IN_LIFE_LIST_FILTER:
+      return {
+        ...state,
+        notInLifeListFilter: action.notInLifeListFilter,
+      };
+    case LOG_OUT:
+      return {
+        ...state,
+        viewByFavoriteLocations: false,
+        notInLifeListFilter: false,
       };
     case SET_OPDB_ID_FILTER:
       return {

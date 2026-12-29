@@ -19,10 +19,12 @@ import {
   setLocationIcFilter,
   setAllAgesFilter,
   setPaymentTypeFilter,
+  setNotInLifeListFilter,
   reloadMapMarkers,
   clearSelectedState,
   addMachineToList,
 } from "../actions";
+import { fetchLifeListMachineIds } from "../actions/user_actions";
 import {
   getLocationTypeName,
   getOperatorName,
@@ -39,6 +41,7 @@ const FilterMap = ({
   operatorName,
   hasFilterSelected,
   query,
+  user,
   machineList,
   minMachineYear,
   maxMachineYear,
@@ -63,7 +66,10 @@ const FilterMap = ({
     locationIcFilter = false,
     allAgesFilter = false,
     paymentTypeFilter = false,
+    notInLifeListFilter = false,
   } = query;
+  const { loggedIn, id: userId, lifeListFetched, lifeListMachineIds } = user;
+  const lifeListEmpty = lifeListFetched && lifeListMachineIds.length === 0;
   const { navigate } = navigation;
 
   const allYears = Array.from(
@@ -110,6 +116,12 @@ const FilterMap = ({
       unsubscribeFocus();
     };
   }, [navigation]);
+
+  useEffect(() => {
+    return navigation.addListener("focus", () => {
+      if (loggedIn) dispatch(fetchLifeListMachineIds());
+    });
+  }, [navigation, loggedIn]);
 
   const getIdx = (value) => {
     switch (value) {
@@ -463,6 +475,46 @@ const FilterMap = ({
               selectedIndex={viewByFavoriteLocations ? 1 : 0}
               buttons={["All", "My Saved"]}
             />
+            {loggedIn && (
+              <>
+                <Text
+                  style={[s.filterTitle, s.bold, s.marginTop15, s.paddingRL10]}
+                >
+                  Has a machine not in your life list?
+                </Text>
+                <View
+                  style={lifeListEmpty && !notInLifeListFilter && s.disabled}
+                  pointerEvents={
+                    lifeListEmpty && !notInLifeListFilter ? "none" : "auto"
+                  }
+                >
+                  <ButtonGroup
+                    onPress={(idx) =>
+                      dispatch(setNotInLifeListFilter(idx === 1))
+                    }
+                    selectedIndex={notInLifeListFilter ? 1 : 0}
+                    buttons={["All", "Not in List"]}
+                  />
+                </View>
+                {lifeListEmpty && (
+                  <Text style={[s.lifeListHint, s.medium, s.paddingRL10]}>
+                    Your life list is empty.{" "}
+                    <Text
+                      style={[s.lifeListLink, s.bold]}
+                      onPress={() =>
+                        navigate("UserProfilePublic", {
+                          userId,
+                          scrollToMachineList: true,
+                        })
+                      }
+                    >
+                      Add machines
+                    </Text>{" "}
+                    to use this filter.
+                  </Text>
+                )}
+              </>
+            )}
           </View>
         </View>
       </Screen>
@@ -544,6 +596,18 @@ const getStyles = (theme) =>
       marginHorizontal: 10,
       marginTop: 0,
       marginBottom: 5,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+    lifeListHint: {
+      textAlign: "center",
+      fontSize: 14,
+      color: theme.text2,
+      marginTop: 5,
+    },
+    lifeListLink: {
+      textDecorationLine: "underline",
     },
     bottomTab: {
       position: "fixed",
@@ -663,7 +727,7 @@ const getStyles = (theme) =>
   });
 
 const mapStateToProps = (state) => {
-  const { query } = state;
+  const { query, user } = state;
   const locationTypeName = getLocationTypeName(state);
   const operatorName = getOperatorName(state);
   const hasFilterSelected = filterSelected(state);
@@ -677,6 +741,7 @@ const mapStateToProps = (state) => {
   return {
     locationTypeName,
     query,
+    user,
     operatorName,
     hasFilterSelected,
     machineList,

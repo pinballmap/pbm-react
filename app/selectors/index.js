@@ -52,7 +52,8 @@ export const filterSelected = createSelector(queryState, (query) =>
   query.machineYearLte !== null ||
   query.locationIcFilter ||
   query.allAgesFilter ||
-  query.paymentTypeFilter
+  query.paymentTypeFilter ||
+  query.notInLifeListFilter
     ? true
     : false,
 );

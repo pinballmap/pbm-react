@@ -20,6 +20,7 @@ import {
   SET_OPDB_ID_FILTER,
   SET_ALL_AGES_FILTER,
   SET_PAYMENT_TYPE_FILTER,
+  SET_NOT_IN_LIFE_LIST_FILTER,
   SET_ACTIVITY_MACHINE_FILTER,
   SET_ACTIVITY_BTN_IDX,
 } from "./types";
@@ -52,6 +53,12 @@ export const setAllAgesFilter = (value) => (dispatch) => {
 };
 export const setPaymentTypeFilter = (value) => (dispatch) => {
   dispatch({ type: SET_PAYMENT_TYPE_FILTER, paymentTypeFilter: value });
+};
+export const setNotInLifeListFilter = (value) => (dispatch) => {
+  dispatch({ type: SET_NOT_IN_LIFE_LIST_FILTER, notInLifeListFilter: value });
+};
+export const setNotInLifeListFilterFromUrl = () => (dispatch, getState) => {
+  if (getState().user.loggedIn) dispatch(setNotInLifeListFilter(true));
 };
 export const setIcFilter = (value) => (dispatch) => {
   dispatch({ type: SET_IC_FILTER, icFilter: value });

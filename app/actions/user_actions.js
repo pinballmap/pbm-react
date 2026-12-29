@@ -26,7 +26,7 @@ import {
   SET_VIEWER_COUNTRY,
 } from "./types";
 import { getCurrentLocation, getData, postData } from "../config/request";
-import { triggerUpdateBounds } from "./locations_actions";
+import { reloadMapMarkers, triggerUpdateBounds } from "./locations_actions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { alertWriteFailed } from "../utils/alertWriteFailed";
 import { coordsToBounds } from "../utils/utilityFunctions";
@@ -145,13 +145,14 @@ export const login = (credentials) => {
   };
 };
 
-export const logout = () => {
+export const logout = () => (dispatch, getState) => {
   // Go back to standard API on logout in case we were pointing to the staging API
   global.API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-  return {
-    type: LOG_OUT,
-  };
+  const { notInLifeListFilter, viewByFavoriteLocations } = getState().query;
+  dispatch({ type: LOG_OUT });
+  if (notInLifeListFilter || viewByFavoriteLocations)
+    dispatch(reloadMapMarkers());
 };
 
 export const loginLater = () => {

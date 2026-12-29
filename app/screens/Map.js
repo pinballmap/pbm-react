@@ -44,6 +44,7 @@ import {
   reloadMapMarkers,
   setMachineFilter,
   setMachineFilterMulti,
+  switchMachineVersionFilter,
   setOpdbIdFilter,
   selectedLocationTypeFilterMulti,
   selectedOperatorFilter,
@@ -54,6 +55,7 @@ import {
   updateNumMachinesSelected,
   setAllAgesFilter,
   setPaymentTypeFilter,
+  setNotInLifeListFilterFromUrl,
 } from "../actions";
 import { fetchLifeListMachineIds } from "../actions/user_actions";
 import {
@@ -219,8 +221,11 @@ const Map = ({
   const applyFiltersFromUrl = (parsedFilters) => {
     dispatch(clearFilters(false));
 
-    const resolvedMachines = parsedFilters.machineIds
-      .map((id) => machines.find((m) => m.id === Number(id)))
+    const { machineIds, allVersionsMachineIds } = parsedFilters;
+    const resolvedMachines = [
+      ...new Set([...machineIds, ...allVersionsMachineIds].map(Number)),
+    ]
+      .map((id) => machines.find((m) => m.id === id))
       .filter(Boolean);
 
     const opdbIds = parsedFilters.opdbIds;
@@ -231,7 +236,12 @@ const Map = ({
       opdbIds.length > 0 && resolvedOpdbMachines.length === opdbIds.length;
 
     if (resolvedMachines.length === 1) {
-      dispatch(setMachineFilter(resolvedMachines[0]));
+      dispatch(
+        switchMachineVersionFilter(
+          resolvedMachines[0],
+          allVersionsMachineIds.length > 0,
+        ),
+      );
     } else if (resolvedMachines.length > 1) {
       dispatch(setMachineFilterMulti(resolvedMachines));
     } else if (allOpdbIdsResolved) {
@@ -293,6 +303,9 @@ const Map = ({
     }
     if (parsedFilters.paymentTypeActive) {
       dispatch(setPaymentTypeFilter(true));
+    }
+    if (parsedFilters.notInLifeListActive) {
+      dispatch(setNotInLifeListFilterFromUrl());
     }
 
     dispatch(reloadMapMarkers());

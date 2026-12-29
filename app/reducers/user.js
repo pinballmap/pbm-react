@@ -43,6 +43,7 @@ export const initialState = {
   faveLocations: [],
   selectedFavoriteLocationFilter: LOCATION_SORT_NEAR,
   lifeListMachineIds: [],
+  lifeListFetched: false,
   submittingMessage: false,
   confirmationMessage1: "",
   confirmationMessage2: "",
@@ -126,6 +127,7 @@ export default (state = initialState, action) => {
         faveLocations: [],
         accountDisabled: false,
         lifeListMachineIds: [],
+        lifeListFetched: false,
       };
     }
     case LOGIN_LATER: {
@@ -215,6 +217,7 @@ export default (state = initialState, action) => {
       return {
         ...state,
         lifeListMachineIds: action.lifeListMachineIds,
+        lifeListFetched: true,
       };
     case SET_UPDATE_AVAILABLE:
       return {

@@ -56,6 +56,7 @@ const buildFilterQueryString = (query, userId) => {
     numMachines,
     selectedOperator,
     viewByFavoriteLocations,
+    notInLifeListFilter = false,
   } = query;
   const machineQueryString =
     machineIds.length > 1
@@ -113,6 +114,8 @@ const buildFilterQueryString = (query, userId) => {
     : "";
   const byUserFaved =
     viewByFavoriteLocations && userId ? `user_faved=${userId}&` : "";
+  const notInLifeList =
+    notInLifeListFilter && userId ? `not_in_life_list=${userId}&` : "";
   const byOpdbId =
     opdbIdFilter.length > 0
       ? opdbIdFilter.length === 1
@@ -121,7 +124,7 @@ const buildFilterQueryString = (query, userId) => {
             .map((id) => `by_opdb_id%5B%5D=${encodeURIComponent(id)}`)
             .join("&") + "&"
       : "";
-  return `${machineQueryString}${icQueryString}${manufacturerQueryString}${machineTypeQueryString}${machineYearQueryString}${locationTypeQueryString}${numMachinesQueryString}${locationIcQueryString}${allAgesQueryString}${paymentTypeQueryString}${byOperator}${byUserFaved}${byOpdbId}`;
+  return `${machineQueryString}${icQueryString}${manufacturerQueryString}${machineTypeQueryString}${machineYearQueryString}${locationTypeQueryString}${numMachinesQueryString}${locationIcQueryString}${allAgesQueryString}${paymentTypeQueryString}${byOperator}${byUserFaved}${notInLifeList}${byOpdbId}`;
 };
 
 // Ignore stale responses so a slow request can't overwrite newer markers
