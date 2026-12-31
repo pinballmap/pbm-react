@@ -767,27 +767,29 @@ const MachineDetails = ({
                       {`(${manufacturer}, ${year})`}
                     </Text>
                   </Text>
-                  <Text style={[s.lifeListText, s.regular]}>
-                    <Text
-                      style={[s.lifeListLink, s.semiBold]}
-                      onPress={() =>
-                        navigation.navigate("UserProfilePublic", {
-                          userId,
-                          scrollToMachineList: true,
-                        })
-                      }
-                    >
-                      See your list
+                  <View style={s.lifeListLinksRow}>
+                    <Text style={[s.lifeListText, s.regular]}>
+                      <Text
+                        style={[s.lifeListLink, s.semiBold]}
+                        onPress={() =>
+                          navigation.navigate("UserProfilePublic", {
+                            userId,
+                            scrollToMachineList: true,
+                          })
+                        }
+                      >
+                        See your list
+                      </Text>
                     </Text>
-                  </Text>
-                  {lifeListStatus.has_scores === false && (
-                    <Text
-                      style={[s.lifeListRemoveLink, s.semiBold]}
-                      onPress={() => setShowRemoveFromLifeListModal(true)}
-                    >
-                      Remove from list?
-                    </Text>
-                  )}
+                    {lifeListStatus.has_scores === false && (
+                      <Text
+                        style={[s.lifeListRemoveLink, s.semiBold]}
+                        onPress={() => setShowRemoveFromLifeListModal(true)}
+                      >
+                        Remove from list?
+                      </Text>
+                    )}
+                  </View>
                 </>
               ) : (
                 <>
@@ -801,7 +803,11 @@ const MachineDetails = ({
                     {`?`}
                   </Text>
                   <Text
-                    style={[s.lifeListText, s.regular, { marginBottom: 15 }]}
+                    style={[
+                      s.noneYet,
+                      s.italic,
+                      { fontSize: 13, marginBottom: 10 },
+                    ]}
                   >
                     {`You can track every machine you've played and view the list `}
                     <Text
@@ -865,7 +871,7 @@ const MachineDetails = ({
             </View>
             {mostRecentComments && (
               <Text style={[s.currentConditions, s.italic]}>
-                Machine comments may not reflect current conditions.
+                Machine comments may not reflect current conditions
               </Text>
             )}
             <PbmButton
@@ -1275,6 +1281,12 @@ const getStyles = (theme) =>
       color: theme.text2,
       marginBottom: 10,
       marginHorizontal: 10,
+    },
+    lifeListLinksRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-around",
+      marginHorizontal: 15,
     },
     lifeListLink: {
       color: theme.purpleLight,
