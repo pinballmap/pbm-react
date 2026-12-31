@@ -983,7 +983,7 @@ const LocationDetails = (props) => {
                     <CustomIcon
                       name={locationIcon}
                       size={24}
-                      color={theme.theme == "dark" ? theme.pink1 : theme.pink3}
+                      color={theme.indigo4}
                       type={iconLibrary}
                     />
                     <Text
@@ -1964,7 +1964,7 @@ const getStyles = (theme, deviceWidth) =>
     locationName: {
       fontSize: deviceWidth < 325 ? 22 : 24,
       lineHeight: deviceWidth < 325 ? 28 : 30,
-      color: theme.pink1,
+      color: theme.theme == "dark" ? theme.purpleLight : theme.pink1,
     },
     locationMetaContainer: {
       paddingTop: 0,
@@ -2085,7 +2085,7 @@ const getStyles = (theme, deviceWidth) =>
     },
     distanceIcon: {
       fontSize: 22,
-      color: theme.theme == "dark" ? theme.pink1 : theme.pink3,
+      color: theme.indigo4,
     },
     nameItem: {
       flex: 1,
@@ -2237,7 +2237,7 @@ const getStyles = (theme, deviceWidth) =>
     },
     squareButtonIcon: {
       fontSize: 24,
-      color: theme.theme == "dark" ? "#b8b8d1" : theme.purple,
+      color: theme.theme == "dark" ? theme.purpleLight : theme.purple,
     },
     squareButtonText: {
       color: theme.theme == "dark" ? "#ededfc" : theme.text3,

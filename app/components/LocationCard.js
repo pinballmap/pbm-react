@@ -133,7 +133,7 @@ const LocationCard = ({
                 {distance ? (
                   <View style={s.vertAlign}>
                     <MaterialCommunityIcons name="compass" style={s.icon} />
-                    <Text style={[s.semiBold, s.text2]}> {distance}</Text>
+                    <Text style={[s.bold, s.text2]}> {distance}</Text>
                   </View>
                 ) : null}
                 {type ? (
@@ -145,7 +145,7 @@ const LocationCard = ({
                       type={library}
                       style={s.icon}
                     />
-                    <Text style={[s.semiBold, s.text2]}> {type}</Text>
+                    <Text style={[s.bold, s.text2]}> {type}</Text>
                   </View>
                 ) : null}
                 {allAgesLabel ? (
@@ -154,7 +154,7 @@ const LocationCard = ({
                       name="human-male-child"
                       style={s.icon}
                     />
-                    <Text style={[s.semiBold, s.text2]}> {allAgesLabel}</Text>
+                    <Text style={[s.bold, s.text2]}> {allAgesLabel}</Text>
                   </View>
                 ) : null}
                 {paymentType === PAYMENT_TYPE_FREE_PLAY ? (
@@ -164,7 +164,7 @@ const LocationCard = ({
                       iconStyle="solid"
                       style={s.icon}
                     />
-                    <Text style={[s.semiBold, s.text2]}> {paymentType}</Text>
+                    <Text style={[s.bold, s.text2]}> {paymentType}</Text>
                   </View>
                 ) : null}
                 {notInListCount ? (
@@ -173,12 +173,12 @@ const LocationCard = ({
                       name="clipboard-list-outline"
                       style={s.icon}
                     />
-                    <Text style={[s.semiBold, s.text2]}>
+                    <Text style={[s.bold, s.text2]}>
                       {" "}
                       {notInListCount} not in{" "}
                     </Text>
                     <Text
-                      style={[s.lifeListLink, s.semiBold]}
+                      style={[s.lifeListLink, s.bold]}
                       onPress={() =>
                         navigation.navigate("UserProfilePublic", {
                           userId,
@@ -210,9 +210,9 @@ const getStyles = (theme) =>
       fontFamily: "Nunito",
       fontWeight: "500",
     },
-    semiBold: {
+    bold: {
       fontFamily: "Nunito",
-      fontWeight: "600",
+      fontWeight: "700",
     },
     extraBold: {
       fontFamily: "Nunito",
@@ -260,7 +260,7 @@ const getStyles = (theme) =>
       fontSize: 22,
       lineHeight: 26,
       textAlign: "left",
-      color: theme.pink1,
+      color: theme.theme == "dark" ? theme.purpleLight : theme.pink1,
     },
     locationTypeContainer: {
       alignItems: "center",

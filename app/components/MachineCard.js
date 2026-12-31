@@ -167,6 +167,8 @@ const getStyles = (theme) =>
     },
     thumbnail: {
       alignSelf: "center",
+      width: 80,
+      height: 60,
       marginRight: 12,
     },
     metaIcon: {

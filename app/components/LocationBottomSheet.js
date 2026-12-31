@@ -402,7 +402,7 @@ const getStyles = (theme) =>
       fontSize: 20,
       lineHeight: 24,
       textAlign: "left",
-      color: theme.pink1,
+      color: theme.theme == "dark" ? theme.purpleLight : theme.pink1,
     },
     locationTypeContainer: {
       alignItems: "center",
@@ -459,7 +459,7 @@ const getStyles = (theme) =>
     icon: {
       fontSize: 24,
       marginRight: 6,
-      color: theme.theme == "dark" ? theme.pink1 : theme.pink3,
+      color: theme.indigo4,
     },
   });
 
