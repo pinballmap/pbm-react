@@ -174,7 +174,7 @@ const getStyles = (theme) =>
     metaIcon: {
       paddingTop: 0,
       fontSize: 18,
-      color: "#9582b5",
+      color: theme.timestamp,
       marginRight: 5,
       opacity: 0.6,
     },

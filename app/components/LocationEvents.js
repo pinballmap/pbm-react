@@ -139,11 +139,7 @@ const LocationEvents = ({ locationId }) => {
         ]}
         onPress={() => setModalOpen(true)}
       >
-        <MaterialIcons
-          name="event-note"
-          size={24}
-          color={theme.theme == "dark" ? theme.purpleLight : theme.purple}
-        />
+        <MaterialIcons name="event-note" size={24} color={theme.purpleLight} />
         <Text style={[s.pillButtonText, s.bold]}>Upcoming events</Text>
       </Pressable>
     </>

@@ -10,7 +10,7 @@ export const dark = {
   placeholder: "#A5A2B1",
   red2: "#f56e78",
   red3: "#3f2d2f",
-  text: "#f9f2fa",
+  text: "#f3e9f0",
   text2: "#E0D6E0",
   text3: "#CAC3CA",
   white: "#303041",
@@ -22,7 +22,7 @@ export const dark = {
   purpleLight: "#E7D2EE",
   wrench: "#ffd700",
   shield: "#fc8e88",
-  timestamp: "#988cac",
+  timestamp: "#aaa3b5",
   dark: true,
   colors: {
     primary: "#d9d9e0",
@@ -69,7 +69,7 @@ export const standard = {
   purpleLight: "#66017b",
   wrench: "#c64800",
   shield: "#7a2121",
-  timestamp: "#988cac",
+  timestamp: "#7a6e8f",
   dark: false,
   colors: {
     primary: "#47475f",

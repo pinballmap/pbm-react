@@ -1290,7 +1290,7 @@ const getStyles = (theme) =>
       marginBottom: 10,
     },
     lifeListMachine: {
-      color: theme.theme == "dark" ? theme.purpleLight : theme.purple,
+      color: theme.purpleLight,
       fontSize: 18,
     },
     machineYearMan: {

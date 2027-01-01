@@ -1333,7 +1333,7 @@ const getStyles = (theme) =>
       alignItems: "center",
       justifyContent: "center",
       borderRadius: 10,
-      backgroundColor: theme.theme === "dark" ? theme.base3 : theme.base3,
+      backgroundColor: theme.base3,
       paddingVertical: 5,
       paddingHorizontal: 8,
     },

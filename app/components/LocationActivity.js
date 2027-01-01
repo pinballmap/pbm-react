@@ -403,7 +403,7 @@ const LocationActivity = ({
         >
           <MaterialCommunityIcons
             name="newspaper-variant-multiple-outline"
-            color={theme.theme == "dark" ? theme.purpleLight : theme.purple}
+            color={theme.purpleLight}
             size={28}
             style={{
               height: 28,

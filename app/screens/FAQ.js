@@ -333,7 +333,7 @@ const FAQ = ({ navigation, user, route }) => {
             <MaterialCommunityIcons
               name="plus-outline"
               size={18}
-              color={theme.theme == "dark" ? theme.purpleLight : theme.purple}
+              color={theme.purpleLight}
             />
             {` (plus) icon. Then select a machine and add it.`}
           </Text>

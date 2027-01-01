@@ -1178,7 +1178,7 @@ const LocationDetails = (props) => {
                   name="notebook-outline"
                   size={iconSize}
                   style={{ marginRight: 5 }}
-                  color={theme.purple2}
+                  color={theme.purpleLight}
                 />
                 <ReadMore
                   text={location.description}
@@ -1332,7 +1332,7 @@ const LocationDetails = (props) => {
                   name="lightning-bolt"
                   size={iconSize}
                   style={{ marginRight: 5 }}
-                  color={theme.purple}
+                  color={theme.purpleLight}
                 />
                 <View style={{ flex: 1 }}>
                   <View
@@ -1493,9 +1493,7 @@ const LocationDetails = (props) => {
                 >
                   <MaterialCommunityIcons
                     name={"plus-outline"}
-                    color={
-                      theme.theme == "dark" ? theme.purpleLight : theme.purple
-                    }
+                    color={theme.purpleLight}
                     size={30}
                     style={{
                       height: 30,
@@ -1519,9 +1517,7 @@ const LocationDetails = (props) => {
                 >
                   <MaterialCommunityIcons
                     name={"check-outline"}
-                    color={
-                      theme.theme == "dark" ? theme.purpleLight : theme.purple
-                    }
+                    color={theme.purpleLight}
                     size={26}
                     style={{
                       height: 26,
@@ -1547,9 +1543,7 @@ const LocationDetails = (props) => {
                 >
                   <MaterialCommunityIcons
                     name={uploadingPicture ? "loading" : "camera-plus-outline"}
-                    color={
-                      theme.theme == "dark" ? theme.purpleLight : theme.purple
-                    }
+                    color={theme.purpleLight}
                     size={28}
                     style={{
                       height: 28,
@@ -1597,11 +1591,7 @@ const LocationDetails = (props) => {
                     <Animated.View style={diceRotationAnimatedStyle}>
                       <MaterialCommunityIcons
                         name="dice-multiple-outline"
-                        color={
-                          theme.theme == "dark"
-                            ? theme.purpleLight
-                            : theme.purple
-                        }
+                        color={theme.purpleLight}
                         size={26}
                       />
                     </Animated.View>
@@ -1620,9 +1610,7 @@ const LocationDetails = (props) => {
                   >
                     <MaterialCommunityIcons
                       name="content-copy"
-                      color={
-                        theme.theme == "dark" ? theme.purpleLight : theme.purple
-                      }
+                      color={theme.purpleLight}
                       size={24}
                     />
                   </Pressable>
@@ -2237,7 +2225,7 @@ const getStyles = (theme, deviceWidth) =>
     },
     squareButtonIcon: {
       fontSize: 24,
-      color: theme.theme == "dark" ? theme.purpleLight : theme.purple,
+      color: theme.purpleLight,
     },
     squareButtonText: {
       color: theme.theme == "dark" ? "#ededfc" : theme.text3,

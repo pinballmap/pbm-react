@@ -119,7 +119,7 @@ const EventCard = ({ event, expanded, onToggleDetails, showVenue }) => {
             <MaterialCommunityIcons
               name={expanded ? "chevron-up" : "chevron-down"}
               size={20}
-              color={theme.theme == "dark" ? theme.purpleLight : theme.purple}
+              color={theme.purpleLight}
             />
           </Pressable>
           {expanded && (
@@ -226,7 +226,7 @@ const getStyles = (theme) =>
     },
     detailsButtonText: {
       fontSize: 14,
-      color: theme.theme == "dark" ? theme.purpleLight : theme.purple,
+      color: theme.purpleLight,
     },
   });
 

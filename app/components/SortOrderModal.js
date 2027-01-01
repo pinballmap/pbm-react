@@ -75,7 +75,7 @@ export const SortOrderButton = ({ onPress, label }) => {
     >
       <MaterialCommunityIcons
         name="sort-variant"
-        color={theme.theme == "dark" ? theme.purpleLight : theme.purple}
+        color={theme.purpleLight}
         size={24}
       />
       {!!label && (
@@ -112,7 +112,7 @@ const getStyles = (theme) =>
     sortButtonText: {
       marginLeft: 4,
       fontSize: 14,
-      color: theme.theme == "dark" ? theme.purpleLight : theme.purple,
+      color: theme.purpleLight,
     },
     item: {
       height: 48,
