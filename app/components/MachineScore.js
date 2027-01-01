@@ -3,6 +3,7 @@ import { connect } from "react-redux";
 import { StyleSheet, Text, View } from "react-native";
 import { formatNumWithCommas } from "../utils/utilityFunctions";
 import { ThemeContext } from "../theme-context";
+import EditDeleteIcons from "./EditDeleteIcons";
 import ScoreModals from "./ScoreModals";
 import UserBadges from "./UserBadges";
 
@@ -88,20 +89,12 @@ const MachineScore = ({
               {formatDate(created_at)}
             </Text>
             {canEdit && !!user?.id && (
-              <>
-                <Text
-                  style={[s.editDelete, { marginHorizontal: 8 }]}
-                  onPress={() => setModalMode("edit")}
-                >
-                  edit
-                </Text>
-                <Text
-                  style={s.editDelete}
-                  onPress={() => setModalMode("delete")}
-                >
-                  delete
-                </Text>
-              </>
+              <EditDeleteIcons
+                label={`score ${formatNumWithCommas(initialScore)}`}
+                onEdit={() => setModalMode("edit")}
+                onDelete={() => setModalMode("delete")}
+                style={{ marginLeft: 4, marginVertical: -4 }}
+              />
             )}
           </View>
         </View>
@@ -166,11 +159,6 @@ const getStyles = (theme) =>
     },
     date: {
       marginLeft: 6,
-    },
-    editDelete: {
-      textDecorationLine: "underline",
-      color: theme.blue4,
-      fontSize: 13,
     },
   });
 

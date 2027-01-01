@@ -34,6 +34,7 @@ import BackglassImage from "./BackglassImage";
 import MachineComment from "./MachineComment";
 import MachineScore from "./MachineScore";
 import ScoreModals from "./ScoreModals";
+import EditDeleteIcons from "./EditDeleteIcons";
 import ReadMore from "./ReadMore";
 import CustomIcon from "./CustomIcon";
 import Toast, { useToast } from "./Toast";
@@ -84,6 +85,7 @@ export {
   MachineComment,
   MachineScore,
   ScoreModals,
+  EditDeleteIcons,
   ReadMore,
   CustomIcon,
   Toast,

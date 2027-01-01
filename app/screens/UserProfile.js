@@ -17,6 +17,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import {
   ActivityIndicator,
   ConfirmationModal,
+  EditDeleteIcons,
   NotLoggedIn,
   PbmButton,
   ScoreModals,
@@ -229,30 +230,11 @@ const UserProfile = ({
           {formatDate(scoreObj.created_at)}
         </Text>
       )}
-      <Pressable
-        onPress={() => openScoreModal(scoreObj, "edit")}
-        accessibilityRole="button"
-        accessibilityLabel={`Edit score ${formatNumWithCommas(scoreObj.score)}`}
-        style={s.scoreAction}
-      >
-        <MaterialCommunityIcons
-          name="pencil"
-          size={20}
-          color={theme.timestamp}
-        />
-      </Pressable>
-      <Pressable
-        onPress={() => openScoreModal(scoreObj, "delete")}
-        accessibilityRole="button"
-        accessibilityLabel={`Delete score ${formatNumWithCommas(scoreObj.score)}`}
-        style={s.scoreAction}
-      >
-        <MaterialCommunityIcons
-          name="trash-can-outline"
-          size={20}
-          color={theme.timestamp}
-        />
-      </Pressable>
+      <EditDeleteIcons
+        label={`score ${formatNumWithCommas(scoreObj.score)}`}
+        onEdit={() => openScoreModal(scoreObj, "edit")}
+        onDelete={() => openScoreModal(scoreObj, "delete")}
+      />
     </View>
   );
 
@@ -1354,9 +1336,6 @@ const getStyles = (theme) =>
       flexDirection: "row",
       alignItems: "center",
       marginLeft: 8,
-    },
-    scoreAction: {
-      padding: 6,
     },
     scoreDate: {
       color: theme.timestamp,

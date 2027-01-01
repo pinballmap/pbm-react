@@ -17,6 +17,7 @@ import {
   WarningButton,
   PbmButton,
 } from ".";
+import EditDeleteIcons from "./EditDeleteIcons";
 import UserBadges, { useBadgeIconSize } from "./UserBadges";
 import { deleteCondition, editCondition } from "../actions";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -179,20 +180,12 @@ const MachineComment = ({
           </Text>
           {created_at !== updated_at && <Text style={s.timestamp}>{`*`}</Text>}
           {user?.id && user.id === commentUserId && (
-            <>
-              <Text
-                style={[s.editDelete, { marginHorizontal: 8 }]}
-                onPress={() => setEditModalVisible(true)}
-              >
-                edit
-              </Text>
-              <Text
-                style={s.editDelete}
-                onPress={() => setDeleteModalVisible(true)}
-              >
-                delete
-              </Text>
-            </>
+            <EditDeleteIcons
+              label="comment"
+              onEdit={() => setEditModalVisible(true)}
+              onDelete={() => setDeleteModalVisible(true)}
+              style={{ marginLeft: 4, marginVertical: -4 }}
+            />
           )}
         </View>
         {!!username &&
@@ -273,11 +266,6 @@ const getStyles = (theme) =>
     timestamp: {
       color: theme.timestamp,
       fontSize: 14,
-    },
-    editDelete: {
-      textDecorationLine: "underline",
-      color: theme.blue4,
-      fontSize: 13,
     },
     date: {
       marginLeft: 8,
