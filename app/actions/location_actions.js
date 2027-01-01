@@ -515,33 +515,40 @@ export const editCondition =
       });
   };
 
-export const deleteScore = (scoreId, user) => (dispatch, getState) => {
+const refreshCurLmx = () => (dispatch, getState) => {
+  const { location, user } = getState();
+  dispatch({ type: LMX_MUTATED });
+  if (location.curLmx)
+    dispatch(fetchLmx(location.curLmx.id, user.id)).catch((err) =>
+      console.log(err),
+    );
+};
+
+export const deleteScore = (scoreId, user) => (dispatch) => {
   const body = {
     user_email: user.email,
     user_token: user.authentication_token,
   };
-  const { id: lmxId } = getState().location.curLmx;
-  const { id: userId } = getState().user;
   return deleteData(`/machine_score_xrefs/${scoreId}.json`, body)
     .then(() => {
-      dispatch({ type: LMX_MUTATED });
-      dispatch(fetchLmx(lmxId, userId));
-    }, alertDeleteFailed)
-    .catch((err) => console.log(err));
+      dispatch(refreshCurLmx());
+      return true;
+    })
+    .catch((err) => {
+      alertDeleteFailed(err);
+      return false;
+    });
 };
 
-export const editScore = (scoreId, score, user) => (dispatch, getState) => {
+export const editScore = (scoreId, score, user) => (dispatch) => {
   const body = {
     user_email: user.email,
     user_token: user.authentication_token,
     score,
   };
-  const { id: lmxId } = getState().location.curLmx;
-  const { id: userId } = getState().user;
   return putData(`/machine_score_xrefs/${scoreId}.json`, body)
     .then(() => {
-      dispatch({ type: LMX_MUTATED });
-      dispatch(fetchLmx(lmxId, userId));
+      dispatch(refreshCurLmx());
       return true;
     })
     .catch((err) => {

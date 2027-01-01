@@ -2,6 +2,7 @@ import React, { useState, useContext, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { connect } from "react-redux";
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +19,7 @@ import {
   ConfirmationModal,
   NotLoggedIn,
   PbmButton,
+  ScoreModals,
   ScrollToTop,
   Text,
   WarningButton,
@@ -64,6 +66,8 @@ const UserProfile = ({
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const [machineToRemove, setMachineToRemove] = useState(null);
+  const [selectedScore, setSelectedScore] = useState(null);
+  const [scoreModalMode, setScoreModalMode] = useState(null);
   const [lifeListQuery, setLifeListQuery] = useState("");
   const [fetchingUserInfo, setFetchingUserInfo] = useState(
     !!(route?.params?.userId || user.loggedIn),
@@ -85,7 +89,7 @@ const UserProfile = ({
 
   const profileUserId = route?.params?.userId ?? user.id;
 
-  const fetchProfileInfo = () => {
+  const fetchProfileInfo = ({ afterScoreChange = false } = {}) => {
     if (!profileUserId) {
       setFetchingUserInfo(false);
       return;
@@ -96,9 +100,16 @@ const UserProfile = ({
         setFetchingUserInfo(false);
         setProfileError(false);
         setProfileInfo(data.profile_info);
-        setLifeListQuery("");
+        if (!afterScoreChange) setLifeListQuery("");
       })
       .catch(() => {
+        if (afterScoreChange) {
+          Alert.alert(
+            "Couldn't refresh your list",
+            "Your change was saved, but this list may be out of date.",
+          );
+          return;
+        }
         setFetchingUserInfo(false);
         setProfileError(true);
       });
@@ -205,6 +216,45 @@ const UserProfile = ({
         setMachineToRemove(null);
       });
   };
+
+  const openScoreModal = (scoreObj, mode) => {
+    setSelectedScore(scoreObj);
+    setScoreModalMode(mode);
+  };
+
+  const renderScoreActions = (scoreObj) => (
+    <View style={s.scoreActions}>
+      {!!scoreObj.created_at && (
+        <Text style={[s.scoreDate, s.italic]}>
+          {formatDate(scoreObj.created_at)}
+        </Text>
+      )}
+      <Pressable
+        onPress={() => openScoreModal(scoreObj, "edit")}
+        accessibilityRole="button"
+        accessibilityLabel={`Edit score ${formatNumWithCommas(scoreObj.score)}`}
+        style={s.scoreAction}
+      >
+        <MaterialCommunityIcons
+          name="pencil"
+          size={20}
+          color={theme.timestamp}
+        />
+      </Pressable>
+      <Pressable
+        onPress={() => openScoreModal(scoreObj, "delete")}
+        accessibilityRole="button"
+        accessibilityLabel={`Delete score ${formatNumWithCommas(scoreObj.score)}`}
+        style={s.scoreAction}
+      >
+        <MaterialCommunityIcons
+          name="trash-can-outline"
+          size={20}
+          color={theme.timestamp}
+        />
+      </Pressable>
+    </View>
+  );
 
   if (fetchingUserInfo) return <ActivityIndicator />;
 
@@ -345,6 +395,17 @@ const UserProfile = ({
           <View>
             {isOwnProfile && (
               <>
+                {selectedScore && (
+                  <ScoreModals
+                    key={`${selectedScore.id}-${selectedScore.score}`}
+                    scoreObj={selectedScore}
+                    mode={scoreModalMode}
+                    onClose={() => setScoreModalMode(null)}
+                    onScoreMutated={() =>
+                      fetchProfileInfo({ afterScoreChange: true })
+                    }
+                  />
+                )}
                 <ConfirmationModal
                   visible={!!machineToRemove}
                   closeModal={() => setMachineToRemove(null)}
@@ -905,15 +966,17 @@ const UserProfile = ({
                           </View>
                           {hasScores && (
                             <>
-                              <Text
-                                selectable
-                                style={[s.score, s.regular, { marginTop: 8 }]}
-                              >
-                                <Text style={[s.bold, s.font16]}>
-                                  Highest score:{" "}
+                              <View style={[s.scoreRow, { marginTop: 8 }]}>
+                                <Text selectable style={[s.score, s.regular]}>
+                                  <Text style={[s.bold, s.font16]}>
+                                    Highest score:{" "}
+                                  </Text>
+                                  {formatNumWithCommas(entry.list[0])}
                                 </Text>
-                                {formatNumWithCommas(entry.list[0])}
-                              </Text>
+                                {isOwnProfile &&
+                                  entry.scores?.length === 1 &&
+                                  renderScoreActions(entry.scores[0])}
+                              </View>
                               {entry.list.length > 1 ? (
                                 <>
                                   <Text
@@ -927,16 +990,23 @@ const UserProfile = ({
                                     All scores:
                                   </Text>
                                   {entry.list.map((ll, i) => (
-                                    <Text
-                                      key={i}
-                                      style={[
-                                        s.score,
-                                        s.regular,
-                                        { paddingLeft: 16 },
-                                      ]}
+                                    <View
+                                      key={entry.scores?.[i]?.id ?? i}
+                                      style={s.scoreRow}
                                     >
-                                      {formatNumWithCommas(ll)}
-                                    </Text>
+                                      <Text
+                                        style={[
+                                          s.score,
+                                          s.regular,
+                                          { paddingLeft: 16 },
+                                        ]}
+                                      >
+                                        {formatNumWithCommas(ll)}
+                                      </Text>
+                                      {isOwnProfile &&
+                                        entry.scores?.[i] &&
+                                        renderScoreActions(entry.scores[i])}
+                                    </View>
                                   ))}
                                   <Text
                                     style={[
@@ -1275,6 +1345,24 @@ const getStyles = (theme) =>
       color: theme.text,
       fontSize: 16,
     },
+    scoreRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+    },
+    scoreActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginLeft: 8,
+    },
+    scoreAction: {
+      padding: 6,
+    },
+    scoreDate: {
+      color: theme.timestamp,
+      fontSize: 14,
+      marginRight: 4,
+    },
     marginB10: {
       marginBottom: 10,
     },
@@ -1304,7 +1392,8 @@ const mapDispatchToProps = (dispatch) => ({
   removeMachineFromLifeList: (machineId) =>
     dispatch(removeMachineFromLifeList(machineId)),
   clearSelectedState: () => dispatch(clearSelectedState()),
-  updateEmail: (email) => dispatch(updateEmail(email)),
+  updateEmail: (email, currentPassword) =>
+    dispatch(updateEmail(email, currentPassword)),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(UserProfile);

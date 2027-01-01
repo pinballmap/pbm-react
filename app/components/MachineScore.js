@@ -1,25 +1,10 @@
 import React, { useContext, useState } from "react";
-import { connect, useDispatch } from "react-redux";
-import {
-  Modal,
-  PixelRatio,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import {
-  formatInputNumWithCommas,
-  formatNumWithCommas,
-  removeCommasFromNum,
-} from "../utils/utilityFunctions";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { connect } from "react-redux";
+import { StyleSheet, Text, View } from "react-native";
+import { formatNumWithCommas } from "../utils/utilityFunctions";
 import { ThemeContext } from "../theme-context";
-import { ConfirmationModal, WarningButton, PbmButton } from ".";
+import ScoreModals from "./ScoreModals";
 import UserBadges from "./UserBadges";
-import { deleteScore, editScore } from "../actions";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { formatDate } from "../utils/dateUtils";
 
@@ -33,16 +18,11 @@ const MachineScore = ({
   isLast = false,
   onScoreMutated,
 }) => {
-  const dispatch = useDispatch();
   const { theme } = useContext(ThemeContext);
   const s = getStyles(theme);
-  const [loading, setIsLoading] = useState(false);
-  const insets = useSafeAreaInsets();
   const {
     score: initialScore,
     created_at,
-    updated_at,
-    id: scoreId,
     username,
     user_id: scoreUserId,
     user_deleted,
@@ -54,110 +34,19 @@ const MachineScore = ({
   const locationOperatorId = loc.location.operator_id;
   const isOperator =
     !!scoreOperatorId && scoreOperatorId === locationOperatorId;
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const [editModalVisible, setEditModalVisible] = useState(false);
-  const [score, setScore] = useState(initialScore);
-
-  const handleScoreEdit = (inputScore) => {
-    const formattedScore = formatInputNumWithCommas(inputScore);
-    setScore(formattedScore);
-  };
-
-  const onEditPress = async () => {
-    setIsLoading(true);
-    const done =
-      !score.length ||
-      (await dispatch(editScore(scoreId, removeCommasFromNum(score), user)));
-    setIsLoading(false);
-    if (!done) return;
-    setEditModalVisible(false);
-    onScoreMutated?.();
-  };
-
-  const machineNameMargin =
-    Platform.OS === "android"
-      ? insets.top - (PixelRatio.getFontScale() - 1) * 10 + 6
-      : insets.top - (PixelRatio.getFontScale() - 1) * 10 + 1;
-
-  const onDeletePress = async () => {
-    try {
-      setIsLoading(true);
-      await dispatch(deleteScore(scoreId, user));
-    } finally {
-      setIsLoading(false);
-      setDeleteModalVisible(false);
-      onScoreMutated?.();
-    }
-  };
-
-  const cancelEditScore = () => {
-    setEditModalVisible(false);
-    setScore(initialScore);
-  };
+  const [modalMode, setModalMode] = useState(null);
 
   return (
     <>
-      <ConfirmationModal
-        loading={loading}
-        visible={deleteModalVisible}
-        closeModal={() => setDeleteModalVisible(false)}
-      >
-        <Text style={[s.modalTitle, s.bold]}>Delete your score?</Text>
-        <PbmButton title={"Delete Score"} onPress={onDeletePress} />
-        <WarningButton
-          title={"Cancel"}
-          onPress={() => setDeleteModalVisible(false)}
+      {canEdit && (
+        <ScoreModals
+          key={`${scoreObj.id}-${scoreObj.score}`}
+          scoreObj={scoreObj}
+          mode={modalMode}
+          onClose={() => setModalMode(null)}
+          onScoreMutated={onScoreMutated}
         />
-      </ConfirmationModal>
-      <Modal
-        animationType="slide"
-        transparent={false}
-        statusBarTranslucent={true}
-        navigationBarTranslucent={true}
-        loading={loading}
-        visible={editModalVisible}
-        onRequestClose={() => {}}
-      >
-        <View style={{ flex: 1, backgroundColor: theme.base1 }}>
-          <KeyboardAwareScrollView
-            contentContainerStyle={{
-              backgroundColor: theme.base1,
-              paddingBottom: 30,
-              paddingTop: machineNameMargin + 50,
-            }}
-          >
-            <Text style={[s.modalTitle, s.bold]}>Edit your score</Text>
-            <TextInput
-              style={[
-                { textAlign: "center" },
-                s.textInput,
-                s.regular,
-                s.radius10,
-              ]}
-              keyboardType="numeric"
-              underlineColorAndroid="transparent"
-              onChangeText={handleScoreEdit}
-              value={score}
-              defaultValue={formatNumWithCommas(initialScore)}
-              returnKeyType="done"
-              placeholder={"123..."}
-              placeholderTextColor={theme.placeholder}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <PbmButton
-              title={loading ? "Saving..." : "Save"}
-              onPress={onEditPress}
-              disabled={loading}
-            />
-            <WarningButton
-              title={"Cancel"}
-              onPress={cancelEditScore}
-              disabled={loading}
-            />
-          </KeyboardAwareScrollView>
-        </View>
-      </Modal>
+      )}
       <View
         style={[
           s.listContainerStyle,
@@ -196,22 +85,19 @@ const MachineScore = ({
               </View>
             )}
             <Text style={[s.italic, s.timestamp, s.date]}>
-              {formatDate(updated_at)}
+              {formatDate(created_at)}
             </Text>
-            {created_at !== updated_at && (
-              <Text style={s.timestamp}>{`*`}</Text>
-            )}
             {canEdit && !!user?.id && (
               <>
                 <Text
                   style={[s.editDelete, { marginHorizontal: 8 }]}
-                  onPress={() => setEditModalVisible(true)}
+                  onPress={() => setModalMode("edit")}
                 >
                   edit
                 </Text>
                 <Text
                   style={s.editDelete}
-                  onPress={() => setDeleteModalVisible(true)}
+                  onPress={() => setModalMode("delete")}
                 >
                   delete
                 </Text>
@@ -226,10 +112,6 @@ const MachineScore = ({
 
 const getStyles = (theme) =>
   StyleSheet.create({
-    regular: {
-      fontFamily: "Nunito",
-      fontWeight: "400",
-    },
     italic: {
       fontFamily: "Nunito",
       fontWeight: "400",
@@ -289,28 +171,6 @@ const getStyles = (theme) =>
       textDecorationLine: "underline",
       color: theme.blue4,
       fontSize: 13,
-    },
-    textInput: {
-      backgroundColor: theme.white,
-      borderColor: theme.theme == "dark" ? theme.base4 : theme.indigo4,
-      color: theme.text,
-      borderWidth: 1,
-      marginBottom: 10,
-      marginHorizontal: 30,
-      fontSize: 16,
-      includeFontPadding: false,
-      textAlignVertical: "center",
-      paddingVertical: 8,
-    },
-    radius10: {
-      borderRadius: 10,
-    },
-    modalTitle: {
-      textAlign: "center",
-      marginBottom: 10,
-      marginHorizontal: 40,
-      fontSize: 18,
-      color: theme.text,
     },
   });
 

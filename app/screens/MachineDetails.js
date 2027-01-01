@@ -167,9 +167,10 @@ const MachineDetails = ({
   };
 
   useEffect(() => {
+    if (!isFocused || !curLmx) return;
     refreshHighScore();
     refreshLifeListStatus();
-  }, []);
+  }, [isFocused]);
 
   useEffect(() => {
     if (!hasOtherVersions) return;
@@ -615,14 +616,12 @@ const MachineDetails = ({
           </View>
           <View style={s.addedContainer}>
             <Text style={[s.addedText, s.italic]}>
-              <Text style={{ color: theme.timestamp }}>{`Added: `}</Text>
+              <Text style={{ color: theme.text3 }}>{`Added: `}</Text>
               {`${formatDate(curLmx.created_at)}`}
             </Text>
             {curLmx.created_at != curLmx.updated_at ? (
               <Text style={[s.addedText, s.italic]}>
-                <Text
-                  style={{ color: theme.timestamp }}
-                >{`Last updated: `}</Text>
+                <Text style={{ color: theme.text3 }}>{`Last updated: `}</Text>
                 {`${formatDate(curLmx.updated_at)}`}
               </Text>
             ) : (
@@ -1147,7 +1146,7 @@ const getStyles = (theme) =>
       textAlign: "center",
       fontSize: 15,
       lineHeight: 20,
-      color: "#9582b5",
+      color: theme.timestamp,
     },
     externalLink: {
       fontSize: 15,

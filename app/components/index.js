@@ -33,6 +33,7 @@ import LocationBottomSheet from "./LocationBottomSheet";
 import BackglassImage from "./BackglassImage";
 import MachineComment from "./MachineComment";
 import MachineScore from "./MachineScore";
+import ScoreModals from "./ScoreModals";
 import ReadMore from "./ReadMore";
 import CustomIcon from "./CustomIcon";
 import Toast, { useToast } from "./Toast";
@@ -82,6 +83,7 @@ export {
   BackglassImage,
   MachineComment,
   MachineScore,
+  ScoreModals,
   ReadMore,
   CustomIcon,
   Toast,
