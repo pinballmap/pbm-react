@@ -7,10 +7,10 @@ export const useToast = () => {
   const [toastMessage, setToastMessage] = useState(null);
   const timeoutRef = useRef(null);
 
-  const showToast = useCallback((message) => {
+  const showToast = useCallback((message, duration = 2000) => {
     clearTimeout(timeoutRef.current);
     setToastMessage(message);
-    timeoutRef.current = setTimeout(() => setToastMessage(null), 2000);
+    timeoutRef.current = setTimeout(() => setToastMessage(null), duration);
   }, []);
 
   return { toastMessage, showToast };
@@ -49,13 +49,15 @@ const s = StyleSheet.create({
   },
   container: {
     backgroundColor: "rgba(0, 0, 0, 0.65)",
-    borderRadius: 10,
+    borderRadius: 15,
     paddingHorizontal: 14,
     paddingVertical: 6,
+    maxWidth: "85%",
   },
   text: {
+    textAlign: "center",
     color: "white",
-    fontSize: 13,
+    fontSize: 15,
   },
 });
 

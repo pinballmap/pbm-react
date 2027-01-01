@@ -269,7 +269,7 @@ function EditLocationDetails({ navigation, ...props }) {
               value={phone}
               returnKeyType="done"
               placeholder={"(503) xxx-xxxx"}
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               autoCapitalize="none"
               autoCorrect={false}
               maxLength={MAX_LOCATION_FIELD}
@@ -282,7 +282,7 @@ function EditLocationDetails({ navigation, ...props }) {
               value={website}
               returnKeyType="done"
               placeholder={"https://..."}
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               autoCapitalize="none"
               autoCorrect={false}
             />
@@ -301,7 +301,7 @@ function EditLocationDetails({ navigation, ...props }) {
               placeholder={
                 "Hours; what type of payment system(s) they use (door fee, cash, cards)"
               }
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               textAlignVertical="top"
             />
             <CharacterCounter

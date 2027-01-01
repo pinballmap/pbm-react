@@ -133,7 +133,7 @@ const FindOperator = ({ navigation, route, operators: { operators = [] } }) => {
           />
           <TextInput
             placeholder="Filter operators..."
-            placeholderTextColor={theme.indigo4}
+            placeholderTextColor={theme.placeholder}
             onPress={() => handleSearch()}
             onChangeText={handleSearch}
             value={query}

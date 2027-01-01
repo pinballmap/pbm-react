@@ -61,7 +61,7 @@ const PasswordReset = ({ navigation }) => {
           <View style={s.inputContainer}>
             <TextInput
               placeholder="Username or email..."
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               onChangeText={(identification) =>
                 setIdentification(identification)
               }

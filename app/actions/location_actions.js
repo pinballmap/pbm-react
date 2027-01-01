@@ -71,12 +71,17 @@ export const fetchLmx = (lmxId, userId) => (dispatch) => {
   );
 };
 
-export const updateMap = (lat, lon) => async (dispatch) => {
+export const updateMap = (lat, lon, delta) => async (dispatch) => {
   const parsedLat = parseFloat(lat);
   const parsedLon = parseFloat(lon);
   // NaN bounds leave the Map stuck on its loading spinner
   if (!Number.isFinite(parsedLat) || !Number.isFinite(parsedLon)) return;
-  const bounds = coordsToBounds({ lat: parsedLat, lon: parsedLon });
+  const bounds = coordsToBounds({
+    lat: parsedLat,
+    lon: parsedLon,
+    latDelta: delta,
+    lonDelta: delta,
+  });
   dispatch(triggerUpdateBounds(bounds));
 };
 

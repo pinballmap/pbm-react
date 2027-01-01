@@ -591,7 +591,7 @@ const FindMachine = ({
                   <TextInput
                     multiline={true}
                     placeholder={"You can also include a machine comment..."}
-                    placeholderTextColor={theme.indigo4}
+                    placeholderTextColor={theme.placeholder}
                     style={[{ padding: 5, height: 70 }, s.textInput, s.regular]}
                     onChangeText={setCondition}
                     textAlignVertical="top"
@@ -706,7 +706,7 @@ const FindMachine = ({
           />
           <TextInput
             placeholder="Filter machines..."
-            placeholderTextColor={theme.indigo4}
+            placeholderTextColor={theme.placeholder}
             onChangeText={(q) => handleSearch(q, machinesInView)}
             value={query}
             style={[s.inputStyle, s.regular]}

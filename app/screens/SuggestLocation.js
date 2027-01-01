@@ -596,7 +596,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               placeholder="ex. Giovanni's Pizza"
               textInputProps={{
                 maxLength: MAX_LOCATION_FIELD,
-                placeholderTextColor: theme.indigo4,
+                placeholderTextColor: theme.placeholder,
                 style: [
                   {
                     width: deviceWidth - 40,
@@ -646,7 +646,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               onChangeText={(street) => setStreet(street)}
               returnKeyType="done"
               placeholder={"ex. 1187 Coast Village Road"}
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               textContentType="streetAddressLine1"
               autoCapitalize="words"
               value={street}
@@ -659,7 +659,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               onChangeText={(city) => setCity(city)}
               returnKeyType="done"
               placeholder={"ex. Montecito"}
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               textContentType="addressCity"
               autoCapitalize="words"
               value={city}
@@ -672,7 +672,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               onChangeText={(state) => setState(state)}
               returnKeyType="done"
               placeholder={"ex. CA"}
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               textContentType="addressState"
               autoCapitalize="characters"
               value={state}
@@ -685,7 +685,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               onChangeText={(zip) => setZip(zip)}
               returnKeyType="done"
               placeholder={"ex. 93108"}
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               textContentType="postalCode"
               value={zip}
               maxLength={MAX_LOCATION_FIELD}
@@ -702,7 +702,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               onChangeText={(phone) => setPhone(phone)}
               returnKeyType="done"
               placeholder={"(805) xxx-xxxx"}
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               textContentType="telephoneNumber"
               autoCapitalize="none"
               value={phone}
@@ -715,7 +715,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               onChangeText={(website) => setWebsite(website)}
               returnKeyType="done"
               placeholder={"https://..."}
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               textContentType="URL"
               autoCapitalize="none"
               value={website}
@@ -739,7 +739,7 @@ function SuggestLocation({ navigation, location, ...props }) {
               placeholder={
                 "OPENING DATE; hours; what type of payment system(s) they use (door fee, cash, cards); accessibility issues"
               }
-              placeholderTextColor={theme.indigo4}
+              placeholderTextColor={theme.placeholder}
               textAlignVertical="top"
             />
             <CharacterCounter

@@ -95,7 +95,7 @@ const FindCountry = ({ navigation, route }) => {
           />
           <TextInput
             placeholder="Filter countries..."
-            placeholderTextColor={theme.indigo4}
+            placeholderTextColor={theme.placeholder}
             onPress={() => handleSearch()}
             onChangeText={handleSearch}
             value={query}

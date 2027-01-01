@@ -28,6 +28,8 @@ import {
   Text,
   NoLocationTrackingModal,
   LocationBottomSheet,
+  Toast,
+  useToast,
 } from "../components";
 import {
   fetchCurrentLocation,
@@ -36,6 +38,7 @@ import {
   clearSearchBarText,
   login,
   updateBounds,
+  updateMap,
   getLocationsByRegion,
   getMapMarkers,
   autoRefreshMapMarkers,
@@ -68,6 +71,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { withoutVersion } from "../utils/machineSearch";
 import { coordsToBounds } from "../utils/utilityFunctions";
 import { registerGetBounds } from "../utils/mapCenterBridge";
 import { parseFilterParamsFromUrl } from "../utils/deepLinkFilters";
@@ -76,6 +80,11 @@ import { useNavigation, useTheme } from "@react-navigation/native";
 Mapbox.setAccessToken(process.env.EXPO_PUBLIC_MAPBOX_PUBLIC);
 
 const AUTO_REFRESH_DEBOUNCE_MS = 400;
+// Degrees each way from the center, about 17 miles
+const FIND_NEARBY_DELTA = 0.25;
+const FILTER_TOAST_MS = 3500;
+// Keeps a long machine name in the filter button clear of the List button
+const LIST_BUTTON_SPACE = 140;
 
 // "Refresh this area" fades in with a slight overshoot so it gets noticed
 const refreshButtonEntering = new Keyframe({
@@ -106,9 +115,12 @@ const Map = ({
   operators,
   filterSummary,
   machineSummaryParams,
+  route,
 }) => {
   const dispatch = useDispatch();
-  const { height: windowHeight } = useWindowDimensions();
+  const { toastMessage, showToast } = useToast();
+  const findNearby = route.params?.findNearby;
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const navigation = useNavigation();
   const cameraRef = useRef(null);
   const _map = useRef(null);
@@ -144,6 +156,12 @@ const Map = ({
   // opdb_id that doesn't resolve to any known machine) isn't treated as
   // "applied" either - there's nothing valid being filtered on.
   const filterApplied = filterSummary !== null;
+  const filterMachine = query.machines.length === 1 ? query.machines[0] : null;
+  const filterLabel = !filterMachine
+    ? "Filter"
+    : query.machineGroupId
+      ? withoutVersion(filterMachine.name)
+      : filterMachine.name;
 
   useEffect(() => {
     themeRef.current = theme.theme;
@@ -215,6 +233,15 @@ const Map = ({
   useEffect(() => {
     registerGetBounds(getBounds);
   }, []);
+
+  // Done here rather than in MachineDetails so it runs after LocationDetails
+  // unmounts, which can recenter the map at its own tighter zoom
+  useEffect(() => {
+    if (!findNearby) return;
+    navigation.setParams({ findNearby: undefined });
+    dispatch(updateMap(findNearby.lat, findNearby.lon, FIND_NEARBY_DELTA));
+    showToast(`Showing locations with ${filterSummary}`, FILTER_TOAST_MS);
+  }, [findNearby]);
 
   // URL filter params replace whatever filter state happens to already be
   // active - a link tap is a fresh intent, not a merge with prior browsing.
@@ -460,6 +487,17 @@ const Map = ({
     navigation.navigate("FilterMap");
   };
 
+  // Replaces any other filters, like "Find where else to play"
+  const onSelectMachine = async (machine, name) => {
+    cancelPendingAutoRefresh();
+    dispatch(clearFilters(false));
+    dispatch(switchMachineVersionFilter(machine, true));
+    showToast(`Showing locations with ${name}`, FILTER_TOAST_MS);
+    const bounds = await setToCurrentBounds();
+    if (bounds) dispatch(getMapMarkers(bounds));
+    else dispatch(reloadMapMarkers());
+  };
+
   const refreshResults = async () => {
     dispatch(clearSearchBarText());
     const bounds = await setToCurrentBounds();
@@ -504,6 +542,7 @@ const Map = ({
           navigate={navigation.navigate}
           onOpenSearch={onOpenSearch}
           onPressFilter={onPressFilter}
+          onSelectMachine={onSelectMachine}
         />
       </View>
       {isFetchingMarkers ? (
@@ -516,7 +555,14 @@ const Map = ({
         !isFirstLoad &&
         !cameraMovePending && (
           <View style={[{ top: topMargin + 150 }, s.loading]}>
-            <Text style={[s.loadingText, s.regular]}>No Results</Text>
+            <Text style={[s.loadingText, s.noResultsText, s.semiBold]}>
+              No results in this area.
+            </Text>
+            <Text style={[s.loadingText, s.noResultsText, s.regular]}>
+              {filterApplied
+                ? "Try zooming out or another filter."
+                : "Try zooming out."}
+            </Text>
           </View>
         )}
       <Mapbox.MapView
@@ -591,7 +637,7 @@ const Map = ({
           <FontAwesome6
             name={"location-arrow"}
             iconStyle="solid"
-            color={theme.theme == "dark" ? theme.purple2 : theme.purple}
+            color={theme.theme == "dark" ? theme.text : theme.purple}
             size={26}
             style={{ justifyContent: "center", alignSelf: "center" }}
           />
@@ -599,7 +645,7 @@ const Map = ({
         {Platform.OS === "ios" && !locationTrackingServicesEnabled && (
           <MaterialIcons
             name={"location-off"}
-            color={theme.theme == "dark" ? theme.purple2 : theme.purple}
+            color={theme.theme == "dark" ? theme.text : theme.purple}
             size={26}
             style={{ justifyContent: "center", alignSelf: "center" }}
           />
@@ -622,7 +668,15 @@ const Map = ({
         )}
       </Pressable>
       {filterApplied ? (
-        <View style={[{ top: topMargin + 60 }, s.filterRow]}>
+        <View
+          style={[
+            {
+              top: topMargin + 60,
+              maxWidth: windowWidth - LIST_BUTTON_SPACE,
+            },
+            s.filterRow,
+          ]}
+        >
           <Pressable
             onPress={openFilterInfo}
             hitSlop={8}
@@ -641,11 +695,17 @@ const Map = ({
             style={({ pressed }) => [
               s.buttonStyle,
               s.shadow,
+              s.filterButton,
               pressed ? s.filterListPressed : undefined,
             ]}
           >
             <Ionicons name="close-circle" style={s.closeIcon} />
-            <Text style={[s.filterTitleStyle, s.semiBold]}>Filter</Text>
+            <Text
+              numberOfLines={1}
+              style={[s.filterTitleStyle, s.filterButton, s.semiBold]}
+            >
+              {filterLabel}
+            </Text>
           </Pressable>
         </View>
       ) : null}
@@ -715,6 +775,7 @@ const Map = ({
           />
         )}
       </View>
+      <Toast message={toastMessage} />
     </SafeAreaView>
   );
 };
@@ -743,16 +804,20 @@ const getStyles = (theme) =>
       alignSelf: "center",
       paddingVertical: 7,
       paddingHorizontal: 15,
-      backgroundColor: theme.text3,
-      borderRadius: 25,
+      backgroundColor: `${theme.text3}D9`,
+      borderRadius: 15,
     },
     loadingText: {
       color: theme.pink2,
       fontSize: 16,
     },
+    noResultsText: {
+      textAlign: "center",
+      maxWidth: 260,
+    },
     buttonIcon: {
       fontSize: 22,
-      color: theme.theme === "dark" ? theme.purpleLight : theme.text2,
+      color: theme.theme === "dark" ? theme.text : theme.purple,
       paddingRight: 5,
     },
     buttonStyle: {
@@ -765,7 +830,7 @@ const getStyles = (theme) =>
       paddingHorizontal: 15,
     },
     buttonTitle: {
-      color: theme.theme === "dark" ? theme.purpleLight : theme.text2,
+      color: theme.theme === "dark" ? theme.text : theme.purple,
       fontSize: 18,
       lineHeight: 24,
     },
@@ -837,17 +902,20 @@ const getStyles = (theme) =>
     },
     infoIcon: {
       fontSize: 24,
-      color: theme.theme == "dark" ? "#ffa7dd" : theme.pink1,
+      color: theme.theme == "dark" ? theme.pink3 : theme.pink1,
+    },
+    filterButton: {
+      flexShrink: 1,
     },
     filterTitleStyle: {
-      color: theme.theme == "dark" ? "#ffa7dd" : theme.pink1,
+      color: theme.theme == "dark" ? theme.pink3 : theme.pink1,
       fontSize: 18,
       lineHeight: 24,
     },
     closeIcon: {
       paddingRight: 5,
       fontSize: 20,
-      color: theme.theme == "dark" ? "#ffa7dd" : theme.pink1,
+      color: theme.theme == "dark" ? theme.pink3 : theme.pink1,
     },
     pressed: {
       opacity: 0.7,

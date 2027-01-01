@@ -18,6 +18,7 @@ import { Image } from "expo-image";
 import FontAwesome6 from "@react-native-vector-icons/fontawesome6/static";
 import FontAwesome5 from "@react-native-vector-icons/fontawesome5/static";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons/static";
+import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import {
   addMachineCondition,
   addMachineScore,
@@ -28,8 +29,12 @@ import {
 } from "../actions/location_actions";
 import {
   addMachineToLifeList,
+  clearFilters,
+  clearSearchBarText,
   fetchMachineLifeListStatus,
   removeMachineFromLifeList,
+  setSelectedMapLocation,
+  switchMachineVersionFilter,
 } from "../actions";
 import {
   formatInputNumWithCommas,
@@ -62,12 +67,14 @@ import { useEffect, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { formatDate } from "../utils/dateUtils";
+import { fetchMachineGroupName } from "../utils/machineGroups";
 import { MAX_MACHINE_COMMENT, isTooLong } from "../utils/textLimits";
 
 const MachineDetails = ({
   location: locationProp,
   user,
   machineDetails,
+  hasOtherVersions,
   addMachineCondition,
   addMachineScore,
   updateIcEnabled,
@@ -92,6 +99,8 @@ const MachineDetails = ({
   const [loginModalVisible, setLoginModalVisible] = useState(false);
   const [showRemoveFromLifeListModal, setShowRemoveFromLifeListModal] =
     useState(false);
+  const [versionModalVisible, setVersionModalVisible] = useState(false);
+  const [groupName, setGroupName] = useState(null);
   const [copiedNotice, setCopiedNotice] = useState(false);
   const copiedTimeoutRef = useRef(null);
   const insets = useSafeAreaInsets();
@@ -161,6 +170,17 @@ const MachineDetails = ({
     refreshHighScore();
     refreshLifeListStatus();
   }, []);
+
+  useEffect(() => {
+    if (!hasOtherVersions) return;
+    let cancelled = false;
+    fetchMachineGroupName(machineDetails.machine_group_id).then(
+      (name) => !cancelled && setGroupName(name),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [hasOtherVersions, machineDetails?.machine_group_id]);
 
   useEffect(() => {
     navigation.setOptions({
@@ -243,6 +263,20 @@ const MachineDetails = ({
     updateIcEnabled(curLmx.id);
   };
 
+  const findOnMap = (allVersions) => {
+    setVersionModalVisible(false);
+    dispatch(clearFilters(false));
+    dispatch(clearSearchBarText());
+    dispatch(setSelectedMapLocation(null));
+    dispatch(switchMachineVersionFilter(machineDetails, allVersions));
+    navigation.navigate("MapTab", {
+      findNearby: { lat: location.lat, lon: location.lon },
+    });
+  };
+
+  const onFindElsewherePress = () =>
+    hasOtherVersions ? setVersionModalVisible(true) : findOnMap(false);
+
   const handleAddToLifeList = async () => {
     setLifeListError(null);
     try {
@@ -312,6 +346,27 @@ const MachineDetails = ({
             title={ic_enabled === true ? "Toggle Off" : "Toggle On"}
             onPress={onIctogglePress}
           />
+        </ConfirmationModal>
+        <ConfirmationModal
+          visible={versionModalVisible}
+          closeModal={() => setVersionModalVisible(false)}
+          title="Find Where Else to Play"
+        >
+          <Text style={[s.modalTitle, s.regular]}>
+            Show locations with <Text style={s.italic}>all versions</Text> of{" "}
+            <Text style={[s.modalMachineName, s.bold]}>
+              {groupName ?? machineName}
+            </Text>
+            , or only{" "}
+            {groupName && groupName !== machineName ? (
+              <Text style={[s.modalMachineName, s.bold]}>{machineName}</Text>
+            ) : (
+              "this version"
+            )}
+            ?
+          </Text>
+          <PbmButton title={"All Versions"} onPress={() => findOnMap(true)} />
+          <PbmButton title={"This Version"} onPress={() => findOnMap(false)} />
         </ConfirmationModal>
         <ConfirmationModal
           visible={showRemoveFromLifeListModal}
@@ -386,7 +441,7 @@ const MachineDetails = ({
                 placeholder={
                   "(note: if this machine is gone, just remove it. no need to leave a comment saying it's gone)"
                 }
-                placeholderTextColor={theme.indigo4}
+                placeholderTextColor={theme.placeholder}
                 textAlignVertical="top"
               />
               <CharacterCounter
@@ -519,7 +574,7 @@ const MachineDetails = ({
                 defaultValue={formatInputNumWithCommas(score)}
                 returnKeyType="done"
                 placeholder={"123..."}
-                placeholderTextColor={theme.indigo4}
+                placeholderTextColor={theme.placeholder}
                 autoCapitalize="none"
                 autoCorrect={false}
               />
@@ -585,6 +640,7 @@ const MachineDetails = ({
             <View
               style={[
                 s.containerStyle,
+                s.infoBackground,
                 {
                   padding: 10,
                   display: "flex",
@@ -734,7 +790,20 @@ const MachineDetails = ({
               )}
             </View>
           )}
-          <View style={[s.containerStyle]}>
+          <Pressable
+            style={({ pressed }) => [
+              s.findElsewhere,
+              pressed && s.findElsewherePressed,
+            ]}
+            hitSlop={8}
+            onPress={onFindElsewherePress}
+          >
+            <MaterialIcons name="map" style={s.findElsewhereIcon} />
+            <Text style={[s.findElsewhereText, s.semiBold]}>
+              Find where else to play
+            </Text>
+          </Pressable>
+          <View style={[s.containerStyle, s.infoBackground]}>
             <View
               style={[
                 s.noVertPadding,
@@ -849,7 +918,7 @@ const MachineDetails = ({
               <Text style={[s.lifeListError, s.semiBold]}>{lifeListError}</Text>
             )}
           </View>
-          <View style={s.containerStyle}>
+          <View style={[s.containerStyle, s.activityBackground]}>
             <View
               style={[
                 s.noVertPadding,
@@ -909,7 +978,7 @@ const MachineDetails = ({
               </View>
             )}
           </View>
-          <View style={s.containerStyle}>
+          <View style={[s.containerStyle, s.activityBackground]}>
             <View
               style={[
                 s.noVertPadding,
@@ -1094,6 +1163,25 @@ const getStyles = (theme) =>
       marginBottom: 20,
       marginTop: -5,
     },
+    findElsewhere: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "center",
+      marginBottom: 20,
+    },
+    findElsewherePressed: {
+      opacity: 0.6,
+    },
+    findElsewhereIcon: {
+      fontSize: 20,
+      marginRight: 6,
+      color: theme.purpleLight,
+    },
+    findElsewhereText: {
+      fontSize: 15,
+      color: theme.purpleLight,
+      textDecorationLine: "underline",
+    },
     noneYet: {
       textAlign: "center",
       paddingHorizontal: 15,
@@ -1171,7 +1259,12 @@ const getStyles = (theme) =>
       marginBottom: 20,
       marginHorizontal: 16,
       borderWidth: 0,
-      backgroundColor: theme.theme == "dark" ? theme.base2 : theme.base3,
+    },
+    infoBackground: {
+      backgroundColor: theme.theme == "dark" ? theme.white : "#ededfc",
+    },
+    activityBackground: {
+      backgroundColor: theme.theme == "dark" ? theme.base2 : "#efe9f0",
     },
     noVertPadding: {
       paddingVertical: 0,
@@ -1187,7 +1280,7 @@ const getStyles = (theme) =>
       borderBottomLeftRadius: 15,
       borderBottomRightRadius: 15,
       paddingVertical: 10,
-      backgroundColor: theme.theme == "dark" ? theme.base3 : theme.base4,
+      backgroundColor: theme.theme == "dark" ? theme.base3 : "#e2d8e4",
     },
     operatorComments: {
       textAlign: "center",
@@ -1262,13 +1355,13 @@ const getStyles = (theme) =>
     },
     copiedNoticeContainer: {
       backgroundColor: "rgba(0, 0, 0, 0.65)",
-      borderRadius: 10,
+      borderRadius: 15,
       paddingHorizontal: 14,
       paddingVertical: 6,
     },
     copiedNotice: {
       color: "white",
-      fontSize: 13,
+      fontSize: 15,
     },
     lifeListContainer: {
       marginHorizontal: 15,
@@ -1347,7 +1440,13 @@ const mapStateToProps = ({ location, user, machines }) => {
   const machineDetails = location.curLmx
     ? machines.machines.find((m) => m.id === location.curLmx.machine_id)
     : {};
-  return { location, user, machineDetails };
+  const groupId = machineDetails?.machine_group_id;
+  const hasOtherVersions =
+    !!groupId &&
+    machines.machines.some(
+      (m) => m.machine_group_id === groupId && m.id !== machineDetails.id,
+    );
+  return { location, user, machineDetails, hasOtherVersions };
 };
 const mapDispatchToProps = (dispatch) => ({
   addMachineCondition: (condition, lmx) =>

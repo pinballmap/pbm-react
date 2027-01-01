@@ -109,7 +109,10 @@ const FAQ = ({ navigation, user, route }) => {
         </View>
         <View style={s.answer}>
           <Text style={s.text}>
-            {`When you're on the map screen, press the `}
+            {`You can filter the locations to only those that have the machine you want by pressing the search bar, typing a name, and selecting it. By default, this will return any "model" of that machine.`}
+          </Text>
+          <Text style={s.text}>
+            {`You can do more advanced searching/filtering by pressing the `}
             <Entypo
               name="sound-mix"
               size={16}
@@ -123,7 +126,7 @@ const FAQ = ({ navigation, user, route }) => {
             >
               {`filter`}
             </Text>
-            {` button in the upper right, then choose a machine. Then go back to the map and it will only show places with that machine.`}
+            {` button in the upper right, then choosing a machine (and you can then select whether you want that exact model or all models). Then go back to the map and it will only show places with that machine.`}
           </Text>
           <Text style={s.text}>
             {`There are many location/machine filters on that screen.`}

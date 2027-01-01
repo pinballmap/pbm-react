@@ -246,7 +246,6 @@ const getStyles = (theme) =>
       fontWeight: "700",
     },
     listContainerStyle: {
-      backgroundColor: theme.theme == "dark" ? theme.base2 : theme.base3,
       marginHorizontal: 15,
       paddingVertical: 8,
       borderBottomWidth: 1,

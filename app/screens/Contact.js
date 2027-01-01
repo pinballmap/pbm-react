@@ -155,7 +155,7 @@ const Contact = ({ submitMessage, clearMessage, navigation, user, route }) => {
                 defaultValue={name}
                 returnKeyType="done"
                 placeholder={"Your name..."}
-                placeholderTextColor={theme.indigo4}
+                placeholderTextColor={theme.placeholder}
                 autoCorrect={false}
               />
               <TextInput
@@ -165,7 +165,7 @@ const Contact = ({ submitMessage, clearMessage, navigation, user, route }) => {
                 defaultValue={email}
                 returnKeyType="done"
                 placeholder={"Your email..."}
-                placeholderTextColor={theme.indigo4}
+                placeholderTextColor={theme.placeholder}
                 keyboardType="email-address"
                 autoCorrect={false}
               />
@@ -178,7 +178,7 @@ const Contact = ({ submitMessage, clearMessage, navigation, user, route }) => {
                 ? "Your super detailed message..."
                 : "Your super detailed message that includes the LOCATION NAME..."
             }
-            placeholderTextColor={theme.indigo4}
+            placeholderTextColor={theme.placeholder}
             style={[{ padding: 5, height: 200 }, s.textInput, s.regular]}
             onChangeText={(message) => setMessage(message)}
             defaultValue={message}

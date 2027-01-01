@@ -835,7 +835,7 @@ const LocationDetails = (props) => {
           <FontAwesome6
             name={"map-location"}
             iconStyle="solid"
-            color={theme.theme === "dark" ? theme.pink3 : theme.purpleLight}
+            color={theme.purpleLight}
             size={24}
             style={{
               height: 24,
@@ -862,7 +862,7 @@ const LocationDetails = (props) => {
         >
           <MaterialIcons
             name={"ios-share"}
-            color={theme.theme === "dark" ? theme.pink3 : theme.purpleLight}
+            color={theme.purpleLight}
             size={26}
             style={{
               height: 26,

@@ -38,19 +38,33 @@ import { retrieveItem } from "../config/utils";
 import { SafeAreaView, SafeAreaProvider } from "react-native-safe-area-context";
 import ActivityIndicator from "./ActivityIndicator";
 import { coordsToBounds, foreignCountryName } from "../utils/utilityFunctions";
+import {
+  buildMachineEntries,
+  findExactMachine,
+  searchMachineEntries,
+} from "../utils/machineSearch";
+import ListRow, { ListRowSeparator } from "./ListRow";
+import MachineThumbnail from "./MachineThumbnail";
 import PbmButton from "./PbmButton";
+
+const MACHINE_RESULTS_LIMIT = 5;
+// After "Show more machines"
+const MAX_MACHINE_RESULTS = 50;
+const SEARCH_PLACEHOLDER = "City, venue, or machine...";
 
 const Search = ({
   navigate,
   regions: regionsProp,
   query,
   user,
+  machines,
   getLocationsByRegion,
   triggerUpdateBounds,
   setSearchBarText,
   clearSearchBarText,
   onOpenSearch,
   onPressFilter,
+  onSelectMachine,
 }) => {
   const { theme } = useContext(ThemeContext);
   const { width: deviceWidth } = useWindowDimensions();
@@ -62,17 +76,27 @@ const Search = ({
       .filter(Boolean)
       .join(", ");
   const cityLabel = (c) => (c.city ? placeName(c) : (c.label ?? c.value));
-  const venueLabel = (l) => (l.city ? `${l.value} (${placeName(l)})` : l.label);
 
   const [q, setQ] = useState("");
   const [foundLocations, setFoundLocations] = useState([]);
   const [foundCities, setFoundCities] = useState([]);
   const [foundRegions, setFoundRegions] = useState([]);
   const [searchModalVisible, setSearchModalVisible] = useState(false);
-  const [showSubmitButton, setShowSubmitButton] = useState(false);
+  // True once the city and venue results belong to the current query
+  const [resultsReady, setResultsReady] = useState(false);
+  const [showAllMachines, setShowAllMachines] = useState(false);
   const [searching, setSearching] = useState(false);
   const [recentSearchHistory, setRecentSearchHistory] = useState([]);
   const [geocodeError, setGeocodeError] = useState("");
+
+  const machineEntries = useMemo(
+    () => buildMachineEntries(machines),
+    [machines],
+  );
+  const { matches: foundMachines, startsWithQuery: machinesFirst } = useMemo(
+    () => searchMachineEntries(machineEntries, q),
+    [machineEntries, q],
+  );
 
   const waitingForRef = useRef("");
   // Bumped on every query edit and geocode request so late responses are ignored
@@ -119,7 +143,7 @@ const Search = ({
         setFoundCities(foundCities);
         setFoundRegions(foundRegions);
         if (failed) setGeocodeError("Search failed. Please try again.");
-        setShowSubmitButton(true);
+        setResultsReady(true);
         setSearching(false);
       }
     }
@@ -133,7 +157,8 @@ const Search = ({
   const changeQuery = (newQ) => {
     geocodeRequestRef.current += 1;
     setQ(newQ);
-    setShowSubmitButton(false);
+    setResultsReady(false);
+    setShowAllMachines(false);
     setGeocodeError("");
     if (newQ === "") {
       setFoundLocations([]);
@@ -181,6 +206,8 @@ const Search = ({
 
   const isDuplicate = (search) =>
     recentSearchHistory.findIndex((entry) => {
+      // Machine and location ids overlap
+      if (entry.type !== search.type) return false;
       if (entry.full_name) return search.full_name === entry.full_name;
       if (entry.id) return search.id === entry.id;
       if (entry.value)
@@ -193,9 +220,12 @@ const Search = ({
 
   const clearSearchState = (search) => {
     changeQuery("");
-    setSearchBarText(
-      search.full_name ?? (search.id ? search.value : cityLabel(search)),
-    );
+    // The Map's filter button shows the machine name instead
+    if (search.type === "machine") clearSearchBarText();
+    else
+      setSearchBarText(
+        search.full_name ?? (search.id ? search.value : cityLabel(search)),
+      );
     setSearchModalVisible(false);
     if (search) {
       const duplicateIndex = isDuplicate(search);
@@ -269,6 +299,11 @@ const Search = ({
     clearSearchState(region);
   };
 
+  const selectMachine = ({ machine, name }) => {
+    onSelectMachine(machine, name);
+    clearSearchState({ type: "machine", id: machine.id });
+  };
+
   const openSearch = () => {
     setSearchModalVisible(true);
     onOpenSearch();
@@ -292,41 +327,73 @@ const Search = ({
   };
 
   const renderRegionRow = (region) => (
-    <Pressable
-      style={({ pressed }) => [{}, pressed ? s.pressed : s.notPressed]}
-      key={region.id}
-      onPress={() => handleRegionSelect(region)}
-    >
-      <View style={s.listContainerStyle}>
-        <Text style={[s.listItemTitle, s.regular]}>{region.full_name}</Text>
-        <Text style={[s.cityRegionRow, s.italic]}>Region</Text>
-      </View>
-    </Pressable>
+    <React.Fragment key={region.id}>
+      <ListRow
+        title={region.full_name}
+        right={<Text style={[s.cityRegionRow, s.italic]}>Region</Text>}
+        onPress={() => handleRegionSelect(region)}
+      />
+      <ListRowSeparator />
+    </React.Fragment>
   );
 
   const renderCityRow = (location, idx) => (
-    <Pressable
-      style={({ pressed }) => [{}, pressed ? s.pressed : s.notPressed]}
-      key={`${location.value}-${location.country ?? ""}`}
-      onPress={() => getLocationsByCity(location, idx)}
-    >
-      <View style={s.listContainerStyle}>
-        <Text style={[s.listItemTitle, s.regular]}>{cityLabel(location)}</Text>
-        <Text style={[s.cityRegionRow, s.italic]}>City</Text>
-      </View>
-    </Pressable>
+    <React.Fragment key={`${location.value}-${location.country ?? ""}`}>
+      <ListRow
+        title={cityLabel(location)}
+        right={<Text style={[s.cityRegionRow, s.italic]}>City</Text>}
+        onPress={() => getLocationsByCity(location, idx)}
+      />
+      <ListRowSeparator />
+    </React.Fragment>
   );
 
   const renderLocationRow = (location, idx) => (
-    <Pressable
-      style={({ pressed }) => [{}, pressed ? s.pressed : s.notPressed]}
-      key={location.id}
-      onPress={() => goToLocation(location, idx)}
-    >
-      <View style={s.listContainerStyle}>
-        <Text style={[s.listItemTitle, s.regular]}>{venueLabel(location)}</Text>
-      </View>
-    </Pressable>
+    <React.Fragment key={location.id}>
+      <ListRow
+        title={location.city ? location.value : location.label}
+        subtitle={location.city ? placeName(location) : undefined}
+        onPress={() => goToLocation(location, idx)}
+      />
+      <ListRowSeparator />
+    </React.Fragment>
+  );
+
+  const renderMachineRow = (entry) => (
+    <React.Fragment key={entry.key}>
+      <ListRow
+        title={entry.name}
+        subtitle={entry.details}
+        left={
+          <MachineThumbnail
+            opdbImg={entry.opdbImg}
+            style={s.machineThumbnail}
+          />
+        }
+        right={<Text style={[s.cityRegionRow, s.italic]}>Machine</Text>}
+        onPress={() => selectMachine(entry)}
+      />
+      <ListRowSeparator />
+    </React.Fragment>
+  );
+
+  const renderMachineResults = () => (
+    <>
+      {foundMachines
+        .slice(0, showAllMachines ? MAX_MACHINE_RESULTS : MACHINE_RESULTS_LIMIT)
+        .map(renderMachineRow)}
+      {!showAllMachines && foundMachines.length > MACHINE_RESULTS_LIMIT && (
+        <Pressable
+          style={({ pressed }) => [
+            s.showMoreRow,
+            pressed && s.showMoreRowPressed,
+          ]}
+          onPress={() => setShowAllMachines(true)}
+        >
+          <Text style={[s.showMoreText, s.bold]}>Show more machines</Text>
+        </Pressable>
+      )}
+    </>
   );
 
   const renderRecentSearchHistory = () => (
@@ -340,13 +407,19 @@ const Search = ({
         </Text>
         <Text
           onPress={clearSearchHistory}
-          style={s.clearButton}
+          style={[s.clearButton, s.regular]}
           maxFontSizeMultiplier={1.3}
         >
           Clear All
         </Text>
       </View>
       {recentSearchHistory.map((search, idx) => {
+        if (search.type === "machine") {
+          const entry = machineEntries.find(({ machineIds }) =>
+            machineIds.includes(search.id),
+          );
+          return entry ? renderMachineRow(entry) : null;
+        }
         if (search.motd) return renderRegionRow(search);
         if (search.id) return renderLocationRow(search, idx);
         if (search.value) return renderCityRow(search, idx);
@@ -361,7 +434,7 @@ const Search = ({
     };
     return (
       <Text style={[s.goToFilterText, s.italic]}>
-        Looking for a particular machine? Use the{" "}
+        Looking for a specific machine version, or more options? Use the{" "}
         <Entypo
           name="sound-mix"
           size={14}
@@ -376,11 +449,22 @@ const Search = ({
   };
 
   const { searchBarText } = query;
-  const submitButton =
-    foundLocations.length === 0 &&
-    foundCities.length === 0 &&
-    q !== "" &&
-    showSubmitButton;
+  const showPlaceSearch = q.trim() !== "" && resultsReady;
+  const hasResults =
+    foundMachines.length > 0 ||
+    foundLocations.length > 0 ||
+    foundCities.length > 0;
+
+  const onSubmit = () => {
+    if (!showPlaceSearch) return;
+    const exactMachine = findExactMachine(foundMachines, q, [
+      ...foundRegions.map((region) => region.full_name),
+      ...foundCities.flatMap((c) => [c.city, c.value]),
+      ...foundLocations.map((location) => location.value),
+    ]);
+    if (exactMachine) selectMachine(exactMachine);
+    else if (!hasResults) geocodeSearch(q);
+  };
   const keyboardDismissProp =
     Platform.OS === "ios"
       ? { keyboardDismissMode: "on-drag" }
@@ -428,17 +512,13 @@ const Search = ({
                     style={{ marginLeft: 10, marginRight: 0 }}
                   />
                   <TextInput
-                    placeholder="City, Region, Venue..."
-                    placeholderTextColor={theme.indigo4}
+                    placeholder={SEARCH_PLACEHOLDER}
+                    placeholderTextColor={theme.placeholder}
                     onChangeText={changeQuery}
                     value={q}
                     key={"search"}
                     returnKeyType={"search"}
-                    onSubmitEditing={
-                      submitButton
-                        ? ({ nativeEvent }) => geocodeSearch(nativeEvent.text)
-                        : () => {}
-                    }
+                    onSubmitEditing={onSubmit}
                     style={[s.inputStyle, s.regular]}
                     ref={textInputRef}
                     autoCorrect={false}
@@ -457,7 +537,7 @@ const Search = ({
                   />
                 ) : null}
               </View>
-              {!!submitButton && (
+              {showPlaceSearch && !hasResults && (
                 <View style={{ marginHorizontal: 50 }}>
                   <PbmButton
                     title={"Search"}
@@ -476,12 +556,28 @@ const Search = ({
                 )}
                 {q === "" && renderGoToFilter()}
                 {showRecentSearches && renderRecentSearchHistory()}
+                {machinesFirst && renderMachineResults()}
                 {!!foundRegions &&
                   foundRegions.map((region) => renderRegionRow(region))}
                 {!!foundCities &&
                   foundCities.map((location) => renderCityRow(location))}
                 {!!foundLocations &&
                   foundLocations.map((location) => renderLocationRow(location))}
+                {!machinesFirst && resultsReady && renderMachineResults()}
+                {showPlaceSearch && hasResults && (
+                  <ListRow
+                    title={`Search map for "${q.trim()}"`}
+                    subtitle="Look up a city, address, or other place"
+                    left={
+                      <MaterialIcons
+                        name="search"
+                        size={25}
+                        style={s.placeSearchIcon}
+                      />
+                    }
+                    onPress={() => geocodeSearch(q)}
+                  />
+                )}
               </ScrollView>
             </View>
           </SafeAreaView>
@@ -503,7 +599,7 @@ const Search = ({
             style={[s.inputPlaceholder, s.regular]}
             maxFontSizeMultiplier={1.3}
           >
-            {searchBarText ? searchBarText : "City, Region, Venue..."}
+            {searchBarText ? searchBarText : SEARCH_PLACEHOLDER}
           </Text>
         </Pressable>
         <Pressable
@@ -582,10 +678,10 @@ const getStyles = (theme, deviceWidth) =>
     },
     searchIcon: {
       paddingLeft: 5,
-      color: theme.text2,
+      color: theme.theme == "dark" ? theme.text : theme.purple,
     },
     inputPlaceholder: {
-      color: theme.purpleLight,
+      color: theme.placeholder,
       paddingLeft: 5,
       fontSize: deviceWidth < 321 ? 14 : 18,
       flex: 1,
@@ -612,34 +708,42 @@ const getStyles = (theme, deviceWidth) =>
       paddingLeft: 0,
       marginRight: 15,
     },
+    machineThumbnail: {
+      width: 56,
+      height: 42,
+      marginRight: 12,
+    },
+    showMoreRow: {
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      backgroundColor: theme.theme == "dark" ? theme.base2 : theme.base3,
+    },
+    showMoreRowPressed: {
+      backgroundColor: theme.base4,
+      opacity: 0.8,
+    },
+    showMoreText: {
+      textAlign: "center",
+      fontSize: 18,
+      color: theme.blue4,
+      textDecorationLine: "underline",
+    },
+    placeSearchIcon: {
+      marginRight: 12,
+      color: theme.theme == "dark" ? theme.text : theme.purple,
+    },
     filterIcon: {
       paddingRight: 6,
-      color: theme.purple2,
-    },
-    listContainerStyle: {
-      paddingVertical: 15,
-      paddingHorizontal: 15,
-      display: "flex",
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      borderBottomColor: theme.indigo4,
-      borderBottomWidth: 1,
-      backgroundColor: "transparent",
-    },
-    listItemTitle: {
-      color: theme.text2,
-      marginBottom: -2,
-      marginTop: -2,
-      fontSize: 16,
+      color: theme.theme == "dark" ? theme.text : theme.purple,
     },
     recentSearchHistory: {
-      display: "flex",
       flexDirection: "row",
       justifyContent: "space-between",
-      alignItems: "flex-end",
-      marginHorizontal: 15,
-      marginVertical: 15,
+      alignItems: "baseline",
+      marginTop: 15,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      backgroundColor: theme.theme == "dark" ? theme.base2 : theme.base3,
     },
     searchHistoryTitle: {
       color: theme.pink1,
@@ -655,6 +759,7 @@ const getStyles = (theme, deviceWidth) =>
       marginRight: 5,
     },
     cityRegionRow: {
+      marginLeft: 8,
       fontSize: 16,
       color: theme.pink1,
     },
@@ -704,12 +809,15 @@ Search.propTypes = {
   clearSearchBarText: PropTypes.func,
   onOpenSearch: PropTypes.func,
   onPressFilter: PropTypes.func,
+  onSelectMachine: PropTypes.func,
+  machines: PropTypes.array,
 };
 
-const mapStateToProps = ({ regions, query, user }) => ({
+const mapStateToProps = ({ regions, query, user, machines }) => ({
   regions,
   query,
   user,
+  machines: machines.machines,
 });
 const mapDispatchToProps = (dispatch) => ({
   triggerUpdateBounds: (bounds) => dispatch(triggerUpdateBounds(bounds)),

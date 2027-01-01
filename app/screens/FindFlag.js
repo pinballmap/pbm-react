@@ -161,7 +161,7 @@ const FindFlag = ({ navigation, route, user }) => {
           />
           <TextInput
             placeholder="Filter flags..."
-            placeholderTextColor={theme.indigo4}
+            placeholderTextColor={theme.placeholder}
             onChangeText={handleSearch}
             value={query}
             style={[s.inputStyle, s.regular]}

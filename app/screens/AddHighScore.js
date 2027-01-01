@@ -154,7 +154,7 @@ const AddHighScore = ({ user }) => {
                 value={score}
                 returnKeyType="done"
                 placeholder={"123..."}
-                placeholderTextColor={theme.indigo4}
+                placeholderTextColor={theme.placeholder}
                 autoCapitalize="none"
                 autoCorrect={false}
               />

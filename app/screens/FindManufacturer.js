@@ -140,7 +140,7 @@ const FindManufacturer = ({
           />
           <TextInput
             placeholder="Filter manufacturers..."
-            placeholderTextColor={theme.indigo4}
+            placeholderTextColor={theme.placeholder}
             onChangeText={handleSearch}
             value={query}
             style={[s.inputStyle, s.regular]}

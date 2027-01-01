@@ -817,7 +817,7 @@ const UserProfile = ({
                     />
                     <TextInput
                       placeholder="Filter your list..."
-                      placeholderTextColor={theme.indigo4}
+                      placeholderTextColor={theme.placeholder}
                       value={lifeListQuery}
                       onChangeText={setLifeListQuery}
                       style={[s.lifeListSearchInput, s.regular]}
@@ -849,6 +849,10 @@ const UserProfile = ({
                   ) : (
                     filteredLifeList.map((entry, idx) => {
                       const hasScores = !!entry.list;
+                      const machineDetails = entry.machine_year_man?.replace(
+                        /^\(|\)$/g,
+                        "",
+                      );
                       return (
                         <View
                           key={entry.umx_id ?? idx}
@@ -870,19 +874,22 @@ const UserProfile = ({
                               justifyContent: "space-between",
                             }}
                           >
-                            <Text
-                              selectable
-                              style={[
-                                s.lifeListMachine,
-                                s.extraBold,
-                                { flex: 1 },
-                              ]}
-                            >
-                              {entry.machine_name}
-                              <Text style={[s.machineYearMan, s.semiBold]}>
-                                {` ${entry.machine_year_man}`}
+                            <View style={{ flex: 1 }}>
+                              <Text
+                                selectable
+                                style={[s.lifeListMachine, s.bold]}
+                              >
+                                {entry.machine_name}
                               </Text>
-                            </Text>
+                              {!!machineDetails && (
+                                <Text
+                                  selectable
+                                  style={[s.machineYearMan, s.medium]}
+                                >
+                                  {machineDetails}
+                                </Text>
+                              )}
+                            </View>
                             {!hasScores && isOwnProfile && (
                               <Pressable
                                 onPress={() => setMachineToRemove(entry)}
@@ -1032,7 +1039,7 @@ const getStyles = (theme) =>
       marginTop: 8,
     },
     accountSettingsContainer: {
-      backgroundColor: theme.pink2,
+      backgroundColor: theme.theme == "dark" ? theme.base3 : theme.pink2,
       marginBottom: -10,
       marginTop: 10,
       paddingBottom: 10,
@@ -1055,7 +1062,7 @@ const getStyles = (theme) =>
     },
     usernameContainer: {
       paddingVertical: 10,
-      backgroundColor: theme.theme == "dark" ? theme.white : "#efe9f0",
+      backgroundColor: theme.theme == "dark" ? theme.base2 : "#efe9f0",
       marginTop: 20,
       marginHorizontal: 16,
       borderRadius: 20,
@@ -1213,12 +1220,12 @@ const getStyles = (theme) =>
       marginBottom: 10,
     },
     lifeListMachine: {
-      color: theme.theme == "dark" ? theme.pink1 : theme.purple,
+      color: theme.theme == "dark" ? theme.purpleLight : theme.purple,
       fontSize: 18,
     },
     machineYearMan: {
-      color: theme.theme == "dark" ? theme.pink1 : theme.purple,
-      fontSize: 18,
+      color: theme.text3,
+      fontSize: 14,
     },
     lifeListSearchContainer: {
       flexDirection: "row",
